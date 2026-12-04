@@ -1,0 +1,15 @@
+# Copy to config.yaml (git-ignored) and adjust.
+match:
+  threshold: 60 # minimum match % to keep a posting
+salary:
+  min_clp_net: 1000000
+  min_usd_monthly: null
+  keep_without_salary: true
+modality:
+  accept: [remote, hybrid, onsite]
+  onsite_locations: [Los Andes]
+  hybrid_locations: [Los Andes, Santiago]
+keywords:
+  required: []
+  bonus: []
+  exclude: []

@@ -1,0 +1,32 @@
+# Install once per clone:  pre-commit install
+# Update hook versions:    pre-commit autoupdate
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: forbid-secrets-and-personal-data
+        name: Block .env, databases and personal CV files
+        entry: "Blocked: this file must never be committed (secrets or personal data)."
+        language: fail
+        files: '(^|/)(\.env(\..*)?|cv-maestro\.md|linkedin-perfil\.md|.*\.(db|sqlite3))$'
+        exclude: '(^|/)\.env\.example$'
