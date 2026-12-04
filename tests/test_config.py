@@ -16,3 +16,20 @@ def test_settings_from_env(monkeypatch, tmp_path):
     assert settings.cv_master_path == tmp_path / "cv.md"
     assert settings.db_path == tmp_path / "test.db"
     assert settings.config_path == Path("config.yaml")
+
+
+def test_default_db_path_is_outside_repository(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("DB_PATH", raising=False)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "home"))
+    settings = Settings()
+    assert settings.db_path == tmp_path / "home" / ".jobsearch" / "jobsearch.db"
+    repo_root = Path(__file__).resolve().parents[1]
+    assert not settings.db_path.resolve().is_relative_to(repo_root)
+
+
+def test_empty_db_path_falls_back_to_default(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DB_PATH", "")
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "home"))
+    assert Settings().db_path == tmp_path / "home" / ".jobsearch" / "jobsearch.db"
