@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from jobsearch.core.models import (
@@ -15,7 +15,12 @@ from jobsearch.core.models import (
     StoredPosting,
     utc_now,
 )
-from jobsearch.db.schema import SCHEMA, SCHEMA_VERSION
+from jobsearch.db.schema import MIGRATIONS, SCHEMA, SCHEMA_VERSION
+
+# An identical posting reposted more than this many times within the window is assumed to
+# sit behind a misconfigured automatic rejection filter (D-06).
+AUTO_REJECT_REPOSTS = 5
+AUTO_REJECT_WINDOW = timedelta(days=7)
 
 
 def connect(db_path: Path | str) -> sqlite3.Connection:
@@ -25,8 +30,14 @@ def connect(db_path: Path | str) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
     with conn:
-        conn.executescript(SCHEMA)
+        if version == 0:
+            conn.executescript(SCHEMA)
+        else:
+            for target in range(version + 1, SCHEMA_VERSION + 1):
+                conn.executescript(MIGRATIONS[target])
+            conn.executescript(SCHEMA)  # creates any missing index or table
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION:d}")
     return conn
 
@@ -39,12 +50,34 @@ class SaveResult:
     reposted_from: int | None = None
 
 
+@dataclass(frozen=True)
+class RepostStats:
+    """Summary of an original posting and its identical reposts in the same source."""
+
+    original_id: int
+    first_seen_at: datetime
+    last_seen_at: datetime
+    repost_count: int
+    times_seen: int
+    suspected_auto_reject: bool
+
+
 def _iso(value: datetime | None) -> str | None:
     return value.astimezone(UTC).isoformat() if value else None
 
 
 def _dt(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value) if value else None
+
+
+def _burst(times: list[datetime]) -> bool:
+    """True when more than AUTO_REJECT_REPOSTS reposts fall inside one window."""
+    times = sorted(times)
+    needed = AUTO_REJECT_REPOSTS + 1
+    return any(
+        times[i + needed - 1] - times[i] <= AUTO_REJECT_WINDOW
+        for i in range(len(times) - needed + 1)
+    )
 
 
 class PostingRepository:
@@ -70,7 +103,7 @@ class PostingRepository:
             existing_id = self._find_same_source(posting)
             if existing_id is not None:
                 self.conn.execute(
-                    "UPDATE postings SET fetched_at = ? WHERE id = ?",
+                    "UPDATE postings SET fetched_at = ?, times_seen = times_seen + 1 WHERE id = ?",
                     (_iso(posting.fetched_at), existing_id),
                 )
                 return SaveResult(existing_id, created=False)
@@ -151,6 +184,44 @@ class PostingRepository:
             "SELECT * FROM postings WHERE reposted_from = ? ORDER BY id", (posting_id,)
         ).fetchall()
         return [self._to_posting(row) for row in rows]
+
+    def repost_stats(self, posting_id: int) -> RepostStats | None:
+        """First and last time seen, reposts and fetch count for the chain of `posting_id`.
+
+        Works with the original or any of its reposts. Returns None for an unknown id.
+        """
+        root = self.conn.execute(
+            "SELECT COALESCE(reposted_from, id) AS root FROM postings WHERE id = ?",
+            (posting_id,),
+        ).fetchone()
+        if root is None:
+            return None
+        rows = self.conn.execute(
+            """
+            SELECT id, first_seen_at, fetched_at, times_seen FROM postings
+            WHERE id = :root OR reposted_from = :root
+            ORDER BY first_seen_at, id
+            """,
+            {"root": root["root"]},
+        ).fetchall()
+        repost_times = [_dt(r["first_seen_at"]) for r in rows if r["id"] != root["root"]]
+        return RepostStats(
+            original_id=root["root"],
+            first_seen_at=min(_dt(r["first_seen_at"]) for r in rows),
+            last_seen_at=max(_dt(r["fetched_at"]) for r in rows),
+            repost_count=len(repost_times),
+            times_seen=sum(r["times_seen"] for r in rows),
+            suspected_auto_reject=_burst(repost_times),
+        )
+
+    def suspected_auto_reject(self) -> list[RepostStats]:
+        """Originals whose identical reposts look like a misconfigured auto-reject filter."""
+        roots = self.conn.execute(
+            "SELECT DISTINCT reposted_from AS root FROM postings "
+            "WHERE reposted_from IS NOT NULL ORDER BY root"
+        ).fetchall()
+        stats = (self.repost_stats(r["root"]) for r in roots)
+        return [s for s in stats if s is not None and s.suspected_auto_reject]
 
     def original_status(self, posting_id: int) -> PostingStatus | None:
         """Status of the original posting when this one is an identical repost, else None."""
@@ -277,4 +348,5 @@ class PostingRepository:
             status=row["status"],
             possible_duplicate_of=row["possible_duplicate_of"],
             reposted_from=row["reposted_from"],
+            times_seen=row["times_seen"],
         )
