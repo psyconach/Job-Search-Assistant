@@ -4,7 +4,7 @@
 
 Asistente local de búsqueda de trabajo escrito en Python. Obtiene ofertas desde fuentes con API o feed público, las filtra por stack, sueldo y modalidad, calcula el porcentaje de match contra un CV maestro y muestra los resultados en un panel local.
 
-> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite), la lectura del CV maestro, el CV a medida en PDF y los conectores de Get on Board, Remote OK y We Work Remotely, y los filtros de sueldo, modalidad y stack; siguen el conector de alertas por correo, el match y el panel.
+> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite), la lectura del CV maestro, el CV a medida en PDF, los conectores de Get on Board, Remote OK y We Work Remotely, los filtros de sueldo, modalidad y stack, y el porcentaje de match; siguen el conector de alertas por correo y el panel.
 
 ## Principios
 
@@ -60,7 +60,7 @@ Los filtros descartan las ofertas guardadas que claramente no calzan, según `sa
 
 - **Sueldo:** el tope del rango publicado, mensual, convertido a CLP con la tasa fija `usd_to_clp` y llevado a líquido estimado con `net_ratio` (los sueldos publicados son brutos), debe alcanzar `min_clp_net`.
 - **Modalidad:** las remotas pasan; las híbridas y presenciales deben nombrar una de las ciudades aceptadas, y se descartan cuando su ubicación es conocida y está en otro lugar.
-- **Stack:** al menos `min_match` por ciento de las skills de la oferta (sus tags más las skills del CV maestro que aparecen en su texto) deben estar en el CV maestro. Las skills faltantes sobre ese porcentaje no la descartan.
+- **Stack:** al menos `min_match` por ciento de las skills de la oferta (sus tags más las skills del CV maestro que aparecen en su texto) deben estar en el CV maestro. Las skills faltantes sobre ese porcentaje no la descartan. Un tag que nombra una plataforma completa del CV maestro (`AWS`, `Azure`, `Power Platform`) cuenta, porque el CV lista sus servicios; un tag más largo como `AWS Glue`, no. Una oferta sin tags de skills tiene un porcentaje desconocido: su texto muestra qué skills del CV menciona, nunca cuáles faltan.
 
 Para ver cómo quedan las ofertas guardadas (no se escribe nada en la base):
 
@@ -70,6 +70,20 @@ python -m jobsearch.core.filters --show discarded --source remoteok --limit 50
 ```
 
 El resumen muestra motivos de descarte, marcas y los tags faltantes más comunes; los tags que no son skills se pueden agregar a `stack.ignore_tags`.
+
+## Match de ofertas
+
+Cada oferta recibe un porcentaje de match de 0 a 100 y una variante sugerida del CV maestro (A–E):
+
+- **Porcentaje:** `skills_weight` (0,7) por el porcentaje de stack de arriba, más el resto por el calce de rol: 100 si el título nombra un término de la columna «Úsala en ofertas de…» de alguna variante del CV maestro (por ejemplo «Backend», «AI Engineer», «Full Stack»), 50 si no. Una oferta se sugiere cuando pasa los filtros y alcanza `match.threshold` (65). Las ofertas con stack desconocido (sin tags de skills, como las de We Work Remotely) quedan sin porcentaje.
+- **Variante:** la que tiene más términos de «Úsala en ofertas de…» en el título; en empate, la que muestra más skills de la oferta (sus categorías de habilidades, titular, perfil y bullets), y luego la primera de la tabla.
+
+```powershell
+python -m jobsearch.core.matcher --dry-run
+python -m jobsearch.core.matcher --show kept --source getonboard --limit 50
+```
+
+Sin `--dry-run`, los resultados se guardan en la tabla `matches` (una fila por oferta, reemplazada en cada corrida) para el panel. Cada fila guarda el desglose: porcentaje de stack, calce de rol, variante y motivo, skills que calzan y que faltan, y las skills del CV que la variante no muestra.
 
 ## CV maestro
 
@@ -88,9 +102,10 @@ Arma un PDF de una página apto para ATS (una columna, texto seleccionable, tít
 ```powershell
 python -m jobsearch.cv oferta.txt --company "Acme" --country CL
 python -m jobsearch.cv oferta.txt --variant A --lang en --country US
+python -m jobsearch.cv --posting-id 29 --country CL
 ```
 
-Sin `--variant`, sugiere la variante cuyos bullets mencionan más habilidades de la oferta (regla provisoria hasta que exista el match); sin `--lang`, usa el idioma de la oferta. `--country` decide la foto (nunca para EE.UU., Canadá, Reino Unido, Irlanda, Australia ni Nueva Zelanda) y el tamaño de página (Carta para EE.UU. y Canadá, A4 en el resto). Los datos de contacto salen de las variables `CV_*` del `.env`, y el PDF se guarda en `CV_OUTPUT_DIR` (por defecto `~/.jobsearch/cv`).
+`--posting-id` arma el CV para una oferta guardada (el matcher muestra los IDs), con su título, tags y empresa. Sin `--variant`, sugiere la variante con la regla del match, así que una oferta guardada recibe la misma variante que en su match; sin `--lang`, usa el idioma de la oferta. `--country` decide la foto (nunca para EE.UU., Canadá, Reino Unido, Irlanda, Australia ni Nueva Zelanda) y el tamaño de página (Carta para EE.UU. y Canadá, A4 en el resto). Los datos de contacto salen de las variables `CV_*` del `.env`, y el PDF se guarda en `CV_OUTPUT_DIR` (por defecto `~/.jobsearch/cv`).
 
 ## Desarrollo
 

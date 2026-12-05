@@ -2,17 +2,19 @@
 
 Everything here is deterministic and only selects or reorders content that already exists in
 the master CV: headline, summary, skills and bullets are copied as written. The posting is used
-to pick the language, suggest a variant, order skills and report which of its keywords the CV
-backs. Nothing is rewritten, and a skill from the posting that the master CV does not have is
-never added.
+to pick the language, suggest a variant (with the matcher's rule, :mod:`jobsearch.core.matcher`),
+order skills and report which of its keywords the CV backs. Nothing is rewritten, and a skill
+from the posting that the master CV does not have is never added.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from jobsearch.core.cv_master import Bullet, CVMaster, Language
+from jobsearch.core.matcher import choose_variant, variant_profiles
 from jobsearch.core.normalize import normalize_text
 from jobsearch.core.skills import Skill, SkillTaxonomy
 
@@ -99,37 +101,6 @@ class TailoredCV:
     bullet_ids: tuple[str, ...] = ()
 
 
-def _variant_text(cv: CVMaster, variant_id: str, language: Language) -> str:
-    variant = cv.variant(variant_id)
-    bullets = (*variant.bullet_ids, *variant.internship_bullet_ids)
-    parts = [variant.headline.get(language), variant.summary.get(language)]
-    parts += [cv.bullet(bullet_id).text.get(language) for bullet_id in bullets]
-    return "\n".join(parts)
-
-
-def suggest_variant(
-    cv: CVMaster, taxonomy: SkillTaxonomy, offer_skills: list[Skill]
-) -> tuple[str, str]:
-    """Variant whose own headline, summary and bullets mention most of the posting's skills.
-
-    Provisional rule until JOB-008 (match) exists. Ties go to the first variant listed.
-    """
-    wanted = set(offer_skills)
-    best_id, best_hits = next(iter(cv.variants)), -1
-    scores = []
-    for variant_id in cv.variants:
-        shown = set(taxonomy.find_in_text(_variant_text(cv, variant_id, Language.EN)))
-        hits = len(wanted & shown)
-        scores.append(f"{variant_id}={hits}")
-        if hits > best_hits:
-            best_id, best_hits = variant_id, hits
-    reason = (
-        f"posting skills shown by each variant: {', '.join(scores)} "
-        f"(out of {len(wanted)} found in the posting)"
-    )
-    return best_id, reason
-
-
 def _order_items(items: tuple[str, ...], taxonomy: SkillTaxonomy, wanted: set[Skill]):
     """Items the posting asks for first, keeping the master CV order inside each group."""
     hits = [item for item in items if taxonomy.lookup(item) in wanted]
@@ -145,12 +116,20 @@ def tailor_cv(
     taxonomy: SkillTaxonomy,
     offer_text: str,
     *,
+    title: str = "",
+    skills: Sequence[Skill] | None = None,
     variant_id: str | None = None,
     language: Language | str | None = None,
     country: str | None = None,
 ) -> TailoredCV:
-    """Pick the pieces of the master CV for one posting."""
-    offer_skills = taxonomy.find_in_text(offer_text)
+    """Pick the pieces of the master CV for one posting.
+
+    ``skills`` are the posting's master CV skills when the caller already has them (a stored
+    posting's tags, see :func:`jobsearch.core.filters.posting_skills`); otherwise they are found
+    in ``offer_text``. Without ``variant_id``, the variant is chosen as the matcher does, so a
+    stored posting gets the same variant here and in its match.
+    """
+    offer_skills = list(skills) if skills is not None else taxonomy.find_in_text(offer_text)
     wanted = set(offer_skills)
     lang = Language(language) if language else detect_language(offer_text)
 
@@ -158,8 +137,9 @@ def tailor_cv(
         variant = cv.variant(variant_id)
         reason = "chosen by hand"
     else:
-        suggested, reason = suggest_variant(cv, taxonomy, offer_skills)
-        variant = cv.variant(suggested)
+        choice = choose_variant(variant_profiles(cv, taxonomy), title, offer_skills)
+        variant = cv.variant(choice.id)
+        reason = choice.reason
 
     skills = tuple(
         SkillLine(

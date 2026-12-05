@@ -1,6 +1,10 @@
 # Copy to config.yaml (git-ignored) and adjust.
+# Match score (python -m jobsearch.core.matcher):
+# skills_weight * stack share + (1 - skills_weight) * role, where role is 100 when the posting
+# title names a term of a variant's "use for" column in your master CV, 50 otherwise.
 match:
-  threshold: 65 # minimum match % to suggest a posting (JOB-008)
+  threshold: 65 # minimum match % to suggest a posting (it must also pass the filters)
+  skills_weight: 0.7
 # Filters (python -m jobsearch.core.filters). Missing data never discards a posting: it is
 # kept with a flag. Years of experience are never checked.
 salary:

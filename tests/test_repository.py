@@ -344,6 +344,46 @@ def test_six_reposts_spread_over_more_than_a_week_is_not_suspected(repo):
     assert not repo.repost_stats(original.posting_id).suspected_auto_reject
 
 
+# Matches (JOB-008) -----------------------------------------------------------
+
+
+def test_save_matches_keeps_one_row_per_posting(repo):
+    posting_id = repo.save(make_posting()).posting_id
+    assert repo.save_matches([(posting_id, 70.0, {"variant": "A"})], at=T0) == 1
+    stored = repo.get_match(posting_id)
+    assert stored is not None
+    assert (stored.score, stored.details, stored.computed_at) == (70.0, {"variant": "A"}, T0)
+
+    repo.save_matches([(posting_id, 82.5, {"variant": "E", "reason": "título"})])
+    rows = repo.conn.execute("SELECT COUNT(*) FROM matches WHERE posting_id = ?", (posting_id,))
+    assert rows.fetchone()[0] == 1
+    assert repo.get_match(posting_id).details == {"variant": "E", "reason": "título"}
+
+
+def test_save_matches_without_score_clears_the_old_one(repo):
+    posting_id = repo.save(make_posting()).posting_id
+    repo.save_matches([(posting_id, 70.0, {})])
+    assert repo.save_matches([(posting_id, None, {})]) == 0
+    assert repo.get_match(posting_id) is None
+
+
+def test_list_matches_best_first(repo):
+    low = repo.save(make_posting()).posting_id
+    high = repo.save(
+        make_posting(external_id="xyz-9", url="https://jobs.example.com/xyz-9", title="Data")
+    ).posting_id
+    repo.save_matches([(low, 61.0, {}), (high, 90.0, {})])
+    assert [match.posting_id for match in repo.list_matches()] == [high, low]
+
+
+def test_matches_are_deleted_with_their_posting(repo):
+    posting_id = repo.save(make_posting()).posting_id
+    repo.save_matches([(posting_id, 70.0, {})])
+    with repo.conn:
+        repo.conn.execute("DELETE FROM postings WHERE id = ?", (posting_id,))
+    assert repo.list_matches() == []
+
+
 # Schema migration ------------------------------------------------------------
 
 

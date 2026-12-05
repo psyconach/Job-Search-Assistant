@@ -6,6 +6,13 @@ spellings, the name without the parenthetical qualifier ("Lambda (container imag
 postings use for the same skill ("AWS Lambda", "serverless"). Synonyms only widen how a skill
 is recognized: they never add a skill that is not in the master CV. When two inventory items
 share a spelling (the same tool listed in two categories), the first one listed wins.
+
+Some inventory categories are platforms rather than groups ("AWS", "Azure", "Low-code"), and
+postings often tag the platform itself. Those categories also become *umbrella* skills: a tag
+that is exactly the platform ("AWS", "Microsoft Azure", "Power Platform") counts as a skill the
+master CV has, because the CV lists that platform's services. Umbrellas only answer
+:meth:`SkillTaxonomy.lookup` on a whole tag; they are never found inside free text or inside a
+longer tag, so "AWS Glue" or a description that mentions AWS does not count.
 """
 
 from __future__ import annotations
@@ -45,14 +52,24 @@ DEFAULT_SYNONYMS: Mapping[str, tuple[str, ...]] = {
     "Power Apps": ("PowerApps", "Microsoft Power Apps"),
 }
 
+# Inventory categories (Spanish or English name, with or without a qualifier in parentheses)
+# that are platforms, with extra spellings postings use for them. A category the master CV does
+# not have is skipped.
+DEFAULT_UMBRELLAS: Mapping[str, tuple[str, ...]] = {
+    "AWS": ("Amazon Web Services",),
+    "Azure": ("Microsoft Azure",),
+    "Low-code": ("Power Platform", "Microsoft Power Platform"),
+}
+
 
 class Skill(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    name: str  # English spelling from the inventory
+    name: str  # English spelling from the inventory (the category name for an umbrella)
     name_es: str
     category: str  # English category name
     aliases: frozenset[str]  # normalized spellings
+    umbrella: bool = False  # a whole platform category ("AWS"), matched only by exact tag
 
 
 _PARENTHETICAL = re.compile(r"\s*\([^)]*\)")
@@ -69,12 +86,17 @@ def _spellings(item: str) -> set[str]:
 class SkillTaxonomy:
     """Lookup of master-CV skills by any of their spellings."""
 
-    def __init__(self, skills: Iterable[Skill]) -> None:
+    def __init__(self, skills: Iterable[Skill], umbrellas: Iterable[Skill] = ()) -> None:
         self.skills: tuple[Skill, ...] = tuple(skills)
+        self.umbrellas: tuple[Skill, ...] = tuple(umbrellas)
         self._by_alias: dict[str, Skill] = {}
         for skill in self.skills:
             for alias in skill.aliases:
                 self._by_alias.setdefault(alias, skill)
+        self._umbrella_by_alias: dict[str, Skill] = {}
+        for umbrella in self.umbrellas:
+            for alias in umbrella.aliases:
+                self._umbrella_by_alias.setdefault(alias, umbrella)
         # Longest aliases first so "Azure DevOps CI/CD" wins over "Azure DevOps".
         self._aliases_by_length = sorted(self._by_alias, key=len, reverse=True)
 
@@ -83,6 +105,7 @@ class SkillTaxonomy:
         cls,
         cv: CVMaster,
         synonyms: Mapping[str, Iterable[str]] | None = None,
+        umbrellas: Mapping[str, Iterable[str]] = DEFAULT_UMBRELLAS,
     ) -> SkillTaxonomy:
         merged: dict[str, set[str]] = {}
         for source in (DEFAULT_SYNONYMS, synonyms or {}):
@@ -104,11 +127,37 @@ class SkillTaxonomy:
                         aliases=frozenset(aliases),
                     )
                 )
-        return cls(skills)
+        wanted = {normalize_text(key): values for key, values in umbrellas.items()}
+        platforms = []
+        for category in cv.skills:
+            # "Low-code (Power Platform)" is also compared as "Low-code".
+            names = {
+                normalize_text(spelling)
+                for name in (category.name.es, category.name.en)
+                for spelling in (name, _PARENTHETICAL.sub("", name))
+            } - {""}
+            extra = next((wanted[name] for name in names if name in wanted), None)
+            if extra is None or not category.items_en:
+                continue
+            aliases = names | {normalize_text(value) for value in extra}
+            platforms.append(
+                Skill(
+                    name=category.name.en,
+                    name_es=category.name.es,
+                    category=category.name.en,
+                    aliases=frozenset(alias for alias in aliases if alias),
+                    umbrella=True,
+                )
+            )
+        return cls(skills, platforms)
 
     def lookup(self, term: str) -> Skill | None:
-        """The skill a term refers to, or None when the master CV does not have it."""
-        return self._by_alias.get(normalize_text(term))
+        """The skill a term refers to, or None when the master CV does not have it.
+
+        An inventory item wins over an umbrella category with the same spelling.
+        """
+        key = normalize_text(term)
+        return self._by_alias.get(key) or self._umbrella_by_alias.get(key)
 
     def find_in_text(self, text: str) -> list[Skill]:
         """Skills mentioned in a free text (e.g. a posting), in order of first appearance.
