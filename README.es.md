@@ -4,7 +4,7 @@
 
 Asistente local de búsqueda de trabajo escrito en Python. Obtiene ofertas desde fuentes con API o feed público, las filtra por stack, sueldo y modalidad, calcula el porcentaje de match contra un CV maestro y muestra los resultados en un panel local.
 
-> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite), la lectura del CV maestro, el CV a medida en PDF, los conectores de Get on Board, Remote OK y We Work Remotely, los filtros de sueldo, modalidad y stack, y el porcentaje de match; siguen el conector de alertas por correo y el panel.
+> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite), la lectura del CV maestro, el CV a medida en PDF, los conectores de Get on Board, Remote OK y We Work Remotely, los correos de alerta de LinkedIn y Laborum, los filtros de sueldo, modalidad y stack, y el porcentaje de match; sigue el panel.
 
 ## Principios
 
@@ -37,7 +37,7 @@ pytest
 
 ## Obtener ofertas
 
-Las ofertas vienen de APIs públicas (sin key). Los términos de búsqueda y los límites van en `sources` dentro de `config.yaml`:
+Las ofertas vienen de APIs públicas (sin key) y de los correos de alerta de tu propio buzón. Los términos de búsqueda y los límites van en `sources` dentro de `config.yaml`:
 
 ```powershell
 python -m jobsearch.sources getonboard
@@ -46,6 +46,7 @@ python -m jobsearch.sources remoteok
 python -m jobsearch.sources remoteok --query python --query django
 python -m jobsearch.sources weworkremotely
 python -m jobsearch.sources weworkremotely --category remote-back-end-programming-jobs --query python
+python -m jobsearch.sources alerts
 ```
 
 Las ofertas se guardan en la base local con deduplicación (misma oferta, republicaciones idénticas y posibles duplicados entre fuentes). Cada conector espera entre consultas, se detiene cuando la API lo pide, se identifica con un User-Agent honesto y conserva el enlace a la oferta original, así que la postulación siempre se hace en el sitio de la fuente:
@@ -53,6 +54,7 @@ Las ofertas se guardan en la base local con deduplicación (misma oferta, republ
 - **Get on Board:** una búsqueda por término, con páginas; la fuente se muestra como «Get on Board», como piden sus [términos](https://www.getonbrd.com/about/tos#public-api-use).
 - **Remote OK:** un único feed con las ~100 ofertas más nuevas (sin búsqueda ni páginas), que se pide una vez por corrida y se filtra localmente con `sources.remoteok.keywords`. Como piden los términos de la API, cada oferta enlaza a su página en [Remote OK](https://remoteok.com) y Remote OK aparece como fuente; no se usa su logo.
 - **We Work Remotely:** un feed RSS público por categoría (sin búsqueda ni páginas), una consulta por cada categoría de `sources.weworkremotely.categories`, filtrado localmente con `sources.weworkremotely.keywords` (`--category` y `--query` los reemplazan). Los feeds se renuevan cada hora, así que correrlo más seguido no aporta. Como piden los [términos de los feeds](https://weworkremotely.com/remote-job-rss-feed), cada oferta enlaza a su página en We Work Remotely, donde se postula; su nombre y logo no se usan para identificar esta herramienta. Como sus términos de API prohíben almacenar sus datos, de cada oferta solo se guardan título, empresa, enlace y fecha (sin descripción, ubicación ni skills).
+- **LinkedIn y Laborum (`alerts`):** nunca se abren ni se automatizan sus sitios. El comando lee los correos de alerta que te envían, por IMAP con `IMAP_HOST`, `IMAP_USER`, `IMAP_PASSWORD` e `IMAP_FOLDER` en `.env` (en Gmail: `imap.gmail.com` y una [contraseña de aplicación](https://support.google.com/accounts/answer/185833), nunca tu contraseña principal). La carpeta se abre en solo lectura, así que los correos quedan como estaban (leídos o no, en su lugar). Cada corrida lee las alertas de los últimos `sources.email_alerts.since_days` días de los remitentes de `sources.email_alerts.senders`; una oferta guarda solo lo que muestra el correo (cargo, empresa, ubicación, modalidad) y un enlace limpio a ella en LinkedIn o Laborum, sin descripción.
 
 ## Filtrar ofertas
 

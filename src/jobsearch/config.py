@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     cv_location_es: str | None = None
     cv_location_en: str | None = None
     cv_output_dir: Path = Field(default_factory=default_cv_output_dir)
+
+    # Mailbox with the LinkedIn and Laborum job alerts (IMAP over SSL, read-only).
+    imap_host: str | None = None
+    imap_user: str | None = None
+    imap_password: SecretStr | None = None
+    imap_folder: str = "INBOX"
 
 
 def get_settings() -> Settings:

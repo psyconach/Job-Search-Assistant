@@ -51,3 +51,12 @@ sources:
     categories: [remote-programming-jobs, remote-devops-sysadmin-jobs]
     # Keep jobs whose title or skills contain any of these words; [] keeps every job.
     keywords: [python, django, fastapi, data engineer]
+  email_alerts:
+    # LinkedIn and Laborum job alert emails read from the IMAP_* mailbox in .env (read-only).
+    since_days: 7 # read the alerts received in the last N days (1-365)
+    max_messages: 200 # newest emails read per run (1-2000)
+    # Sender addresses or domains per source (a domain covers its subdomains); [] turns a
+    # source off.
+    senders:
+      linkedin: [jobalerts-noreply@linkedin.com]
+      laborum: [laborum.cl]
