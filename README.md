@@ -4,7 +4,7 @@
 
 Local job search assistant written in Python. It fetches postings from sources with a public API or feed, filters them by stack, salary and work modality, scores each one against a master CV, and shows the results in a local dashboard.
 
-> Status: early development. Posting storage (SQLite), master CV parsing, tailored CV PDFs and the Get on Board connector are in place; the other connectors, matching and the dashboard come next.
+> Status: early development. Posting storage (SQLite), master CV parsing, tailored CV PDFs and the Get on Board and Remote OK connectors are in place; the other connectors, matching and the dashboard come next.
 
 ## Principles
 
@@ -37,14 +37,19 @@ pytest
 
 ## Fetching postings
 
-Get on Board postings come from its public API (no key needed). Search terms and limits live under `sources.getonboard` in `config.yaml`:
+Postings come from public APIs (no keys needed). Search terms and limits live under `sources` in `config.yaml`:
 
 ```powershell
 python -m jobsearch.sources getonboard
 python -m jobsearch.sources getonboard --query python --query django --max-pages 1
+python -m jobsearch.sources remoteok
+python -m jobsearch.sources remoteok --query python --query django
 ```
 
-Postings are stored in the local database with deduplication (same posting, identical reposts and possible duplicates across sources). The connector waits between requests, backs off when the API asks it to, and keeps the link to the original posting: applications always happen on Get on Board, and the source is shown as "Get on Board" as its [terms](https://www.getonbrd.com/about/tos#public-api-use) require.
+Postings are stored in the local database with deduplication (same posting, identical reposts and possible duplicates across sources). Each connector waits between requests, backs off when the API asks it to, sends an honest User-Agent and keeps the link to the original posting, so applications always happen on the source's site:
+
+- **Get on Board:** one search per term, paged; the source is shown as "Get on Board" as its [terms](https://www.getonbrd.com/about/tos#public-api-use) require.
+- **Remote OK:** a single feed with the newest ~100 jobs (no search or paging), fetched with one request per run and filtered locally by `sources.remoteok.keywords`. Following the API terms, every posting links back to its page on [Remote OK](https://remoteok.com) and Remote OK is named as the source; its logo is not used.
 
 ## Master CV
 

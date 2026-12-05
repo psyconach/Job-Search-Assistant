@@ -10,10 +10,9 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -21,12 +20,17 @@ import httpx
 import yaml
 from pydantic import ValidationError
 
-from jobsearch import __version__
 from jobsearch.core.models import JobPosting, Modality, SalaryPeriod, utc_now
+from jobsearch.sources.common import (  # noqa: F401 - ingest re-exported for callers
+    USER_AGENT,
+    IngestSummary,
+    html_to_text,
+    ingest,
+    retry_after,
+)
 
 SOURCE = "getonboard"
 BASE_URL = "https://www.getonbrd.com/api/v0"
-USER_AGENT = f"jobsearch/{__version__} (personal job search assistant; low volume)"
 MAX_PER_PAGE = 120
 
 log = logging.getLogger(__name__)
@@ -83,38 +87,6 @@ def load_search_config(config_path: Path) -> SearchConfig:
 
 
 # -- parsing ---------------------------------------------------------------
-
-
-class _TextExtractor(HTMLParser):
-    _BLOCKS = frozenset({"p", "div", "br", "li", "ul", "ol", "h1", "h2", "h3", "h4", "tr"})
-
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.parts: list[str] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag in self._BLOCKS:
-            self.parts.append("\n")
-        if tag == "li":
-            self.parts.append("- ")
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag in self._BLOCKS:
-            self.parts.append("\n")
-
-    def handle_data(self, data: str) -> None:
-        self.parts.append(data)
-
-
-def html_to_text(html: str | None) -> str:
-    """Plain text from the API's HTML snippets: one line per block, no empty lines."""
-    if not html:
-        return ""
-    parser = _TextExtractor()
-    parser.feed(html)
-    parser.close()
-    lines = (" ".join(line.split()) for line in "".join(parser.parts).splitlines())
-    return "\n".join(line for line in lines if line and line != "-")
 
 
 def _description(attrs: dict[str, Any]) -> str:
@@ -255,7 +227,7 @@ class GetOnBoardClient:
                 return response.json()
             if attempt == self.max_retries:
                 break
-            delay = _retry_after(response, default=5.0 * (attempt + 1))
+            delay = retry_after(response, default=5.0 * (attempt + 1))
             log.warning("Get on Board rate limit hit; waiting %.0f s", delay)
             self._sleep(delay)
         raise httpx.HTTPStatusError(
@@ -289,32 +261,3 @@ class GetOnBoardClient:
                 total_pages = (body.get("meta") or {}).get("total_pages") or 0
                 if page >= total_pages:
                     break
-
-
-def _retry_after(response: httpx.Response, default: float) -> float:
-    try:
-        return max(float(response.headers.get("Retry-After", "")), 1.0)
-    except ValueError:
-        return default
-
-
-@dataclass
-class IngestSummary:
-    created: int = 0
-    refreshed: int = 0
-    reposts: int = 0
-    possible_duplicates: int = 0
-
-
-def ingest(postings: Iterable[JobPosting], save: Callable[[JobPosting], Any]) -> IngestSummary:
-    """Store postings with `save` (usually `PostingRepository.save`) and count the outcomes."""
-    summary = IngestSummary()
-    for posting in postings:
-        result = save(posting)
-        if not result.created:
-            summary.refreshed += 1
-            continue
-        summary.created += 1
-        summary.reposts += result.reposted_from is not None
-        summary.possible_duplicates += result.possible_duplicate_of is not None
-    return summary

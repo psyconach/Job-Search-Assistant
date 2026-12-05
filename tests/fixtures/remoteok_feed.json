@@ -1,0 +1,63 @@
+[
+  {
+    "last_updated": 1796479200,
+    "legal": "API Terms of Service: Please link back to the URL on Remote OK and mention Remote OK as a source, so we get traffic back from your site. If you do not we'll have to suspend API access. Please don't use the Remote OK logo without written permission as it's a registered trademark, please DO use our name Remote OK though. You may not use the Remote OK name or URL in your own app or site name. Thank you!"
+  },
+  {
+    "slug": "remote-senior-python-developer-acme-labs-1100001",
+    "id": "1100001",
+    "epoch": 1796400000,
+    "date": "2026-12-04T09:20:00+00:00",
+    "company": "Acme Labs",
+    "company_logo": "https://remoteok.com/assets/img/jobs/example.png",
+    "position": "Senior Python Developer",
+    "tags": ["python", "django", "postgresql", "Python"],
+    "logo": "https://remoteok.com/assets/img/jobs/example.png",
+    "description": "<p>We build <strong>APIs</strong> with Django &amp; PostgreSQL.</p><ul><li>Design services</li><li>Write tests</li></ul>",
+    "location": "Worldwide,",
+    "salary_min": 60000,
+    "salary_max": 90000,
+    "apply_url": "https://remoteok.com/remote-jobs/remote-senior-python-developer-acme-labs-1100001",
+    "url": "https://remoteOK.com/remote-jobs/remote-senior-python-developer-acme-labs-1100001"
+  },
+  {
+    "slug": "remote-growth-marketing-manager-example-co-1100002",
+    "id": "1100002",
+    "epoch": 1796390000,
+    "date": "2026-12-04T06:33:20+00:00",
+    "company": "Example Co",
+    "position": "Growth Marketing Manager",
+    "tags": ["marketing", "seo"],
+    "description": "<p>Own our growth funnel.</p>",
+    "location": "USA",
+    "salary_min": 0,
+    "salary_max": 0,
+    "url": "https://remoteok.com/remote-jobs/remote-growth-marketing-manager-example-co-1100002"
+  },
+  {
+    "slug": "remote-data-engineer-r-d-studio-1100003",
+    "id": 1100003,
+    "date": "2026-12-03T18:00:00+00:00",
+    "company": "R&amp;D Studio",
+    "position": "Data Engineer (Airflow &amp; dbt)",
+    "tags": ["data engineer", "airflow"],
+    "description": "",
+    "location": "",
+    "salary_min": 0,
+    "salary_max": 0,
+    "url": ""
+  },
+  {
+    "slug": "remote-backend-engineer-1100004",
+    "id": "1100004",
+    "epoch": 1796380000,
+    "company": "",
+    "position": "Backend Engineer (Python)",
+    "tags": ["backend"],
+    "description": "<p>No company name.</p>",
+    "location": "Europe",
+    "salary_min": 0,
+    "salary_max": 0,
+    "url": "https://remoteok.com/remote-jobs/remote-backend-engineer-1100004"
+  }
+]
