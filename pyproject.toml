@@ -12,6 +12,7 @@ dependencies = [
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
     "PyYAML>=6.0",
+    "reportlab>=4.4",
 ]
 
 [project.optional-dependencies]
@@ -20,6 +21,7 @@ dev = [
     "ruff>=0.17",
     "pre-commit>=4.0",
     "pip-audit>=2.7",
+    "pypdf>=5.0",
 ]
 
 [tool.setuptools.packages.find]
