@@ -4,7 +4,7 @@
 
 Local job search assistant written in Python. It fetches postings from sources with a public API or feed, filters them by stack, salary and work modality, scores each one against a master CV, and shows the results in a local dashboard.
 
-> Status: early development. Only the project skeleton exists so far.
+> Status: early development. Posting storage (SQLite) and master CV parsing are in place; source connectors, matching and the dashboard come next.
 
 ## Principles
 
@@ -34,6 +34,16 @@ copy .env.example .env
 copy config.example.yaml config.yaml
 pytest
 ```
+
+## Master CV
+
+The master CV is a Markdown file kept outside the repository; set its absolute path in `CV_MASTER_PATH` (`.env`). To check that it parses (variants, bullets by ID, skills), run:
+
+```powershell
+python -m jobsearch.core.cv_master
+```
+
+The command prints only IDs and counts. Extra skill synonyms go under `skills.synonyms` in `config.yaml`; they only widen how existing skills are recognized and never add new ones.
 
 ## Development
 

@@ -13,3 +13,7 @@ keywords:
   required: []
   bonus: []
   exclude: []
+skills:
+  # Extra spellings for skills already in your master CV (they never add new skills).
+  # Example: { "Lambda": ["AWS Lambda", "serverless"] }
+  synonyms: {}
