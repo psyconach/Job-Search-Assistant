@@ -25,3 +25,7 @@ sources:
     remote: null # true = remote only; null = any modality
     per_page: 50 # 1-120
     max_pages: 2 # per search term
+  remoteok:
+    # Remote OK has a single feed (newest ~100 jobs, no search), fetched with one request.
+    # Keep jobs whose title or tags contain any of these words; [] keeps every job.
+    keywords: [python, django, fastapi, data engineer]

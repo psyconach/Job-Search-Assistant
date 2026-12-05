@@ -4,7 +4,7 @@
 
 Asistente local de búsqueda de trabajo escrito en Python. Obtiene ofertas desde fuentes con API o feed público, las filtra por stack, sueldo y modalidad, calcula el porcentaje de match contra un CV maestro y muestra los resultados en un panel local.
 
-> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite), la lectura del CV maestro, el CV a medida en PDF y el conector de Get on Board; siguen los demás conectores, el match y el panel.
+> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite), la lectura del CV maestro, el CV a medida en PDF y los conectores de Get on Board y Remote OK; siguen los demás conectores, el match y el panel.
 
 ## Principios
 
@@ -37,14 +37,19 @@ pytest
 
 ## Obtener ofertas
 
-Las ofertas de Get on Board vienen de su API pública (sin key). Los términos de búsqueda y los límites van en `sources.getonboard` dentro de `config.yaml`:
+Las ofertas vienen de APIs públicas (sin key). Los términos de búsqueda y los límites van en `sources` dentro de `config.yaml`:
 
 ```powershell
 python -m jobsearch.sources getonboard
 python -m jobsearch.sources getonboard --query python --query django --max-pages 1
+python -m jobsearch.sources remoteok
+python -m jobsearch.sources remoteok --query python --query django
 ```
 
-Las ofertas se guardan en la base local con deduplicación (misma oferta, republicaciones idénticas y posibles duplicados entre fuentes). El conector espera entre consultas, se detiene cuando la API lo pide y conserva el enlace a la oferta original: la postulación siempre se hace en Get on Board, y la fuente se muestra como «Get on Board», como piden sus [términos](https://www.getonbrd.com/about/tos#public-api-use).
+Las ofertas se guardan en la base local con deduplicación (misma oferta, republicaciones idénticas y posibles duplicados entre fuentes). Cada conector espera entre consultas, se detiene cuando la API lo pide, se identifica con un User-Agent honesto y conserva el enlace a la oferta original, así que la postulación siempre se hace en el sitio de la fuente:
+
+- **Get on Board:** una búsqueda por término, con páginas; la fuente se muestra como «Get on Board», como piden sus [términos](https://www.getonbrd.com/about/tos#public-api-use).
+- **Remote OK:** un único feed con las ~100 ofertas más nuevas (sin búsqueda ni páginas), que se pide una vez por corrida y se filtra localmente con `sources.remoteok.keywords`. Como piden los términos de la API, cada oferta enlaza a su página en [Remote OK](https://remoteok.com) y Remote OK aparece como fuente; no se usa su logo.
 
 ## CV maestro
 
