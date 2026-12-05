@@ -33,3 +33,10 @@ def test_empty_db_path_falls_back_to_default(monkeypatch, tmp_path):
     monkeypatch.setenv("DB_PATH", "")
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "home"))
     assert Settings().db_path == tmp_path / "home" / ".jobsearch" / "jobsearch.db"
+
+
+def test_cv_output_dir_defaults_outside_repository(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("CV_OUTPUT_DIR", raising=False)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "home"))
+    assert Settings().cv_output_dir == tmp_path / "home" / ".jobsearch" / "cv"

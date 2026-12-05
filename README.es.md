@@ -4,7 +4,7 @@
 
 Asistente local de búsqueda de trabajo escrito en Python. Obtiene ofertas desde fuentes con API o feed público, las filtra por stack, sueldo y modalidad, calcula el porcentaje de match contra un CV maestro y muestra los resultados en un panel local.
 
-> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite) y la lectura del CV maestro; siguen los conectores, el match y el panel.
+> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite), la lectura del CV maestro y el CV a medida en PDF; siguen los conectores, el match y el panel.
 
 ## Principios
 
@@ -44,6 +44,17 @@ python -m jobsearch.core.cv_master
 ```
 
 El comando solo muestra IDs y conteos. Los sinónimos de habilidades adicionales van en `skills.synonyms` de `config.yaml`; solo amplían cómo se reconocen las habilidades existentes y nunca agregan nuevas.
+
+## CV a medida (PDF)
+
+Arma un PDF de una página apto para ATS (una columna, texto seleccionable, títulos estándar) para una oferta, solo con piezas del CV maestro: titular, perfil y bullets de la variante tal como están escritos, y habilidades ordenadas para que primero aparezcan las que pide la oferta. No reescribe ni inventa nada, y deja fuera los proyectos que aún no tienen enlace. Guarda la descripción de la oferta en un archivo de texto y ejecuta:
+
+```powershell
+python -m jobsearch.cv oferta.txt --company "Acme" --country CL
+python -m jobsearch.cv oferta.txt --variant A --lang en --country US
+```
+
+Sin `--variant`, sugiere la variante cuyos bullets mencionan más habilidades de la oferta (regla provisoria hasta que exista el match); sin `--lang`, usa el idioma de la oferta. `--country` decide la foto (nunca para EE.UU., Canadá, Reino Unido, Irlanda, Australia ni Nueva Zelanda) y el tamaño de página (Carta para EE.UU. y Canadá, A4 en el resto). Los datos de contacto salen de las variables `CV_*` del `.env`, y el PDF se guarda en `CV_OUTPUT_DIR` (por defecto `~/.jobsearch/cv`).
 
 ## Desarrollo
 

@@ -11,6 +11,11 @@ def default_db_path() -> Path:
     return Path.home() / ".jobsearch" / "jobsearch.db"
 
 
+def default_cv_output_dir() -> Path:
+    """Generated CVs hold personal data, so they also live outside the repository."""
+    return Path.home() / ".jobsearch" / "cv"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", env_ignore_empty=True, extra="ignore"
@@ -19,6 +24,17 @@ class Settings(BaseSettings):
     cv_master_path: Path | None = None
     db_path: Path = Field(default_factory=default_db_path)
     config_path: Path = Path("config.yaml")
+
+    # Contact details printed on generated CVs (personal data: only in .env).
+    cv_full_name: str | None = None
+    cv_email: str | None = None
+    cv_phone: str | None = None
+    cv_linkedin: str | None = None
+    cv_github: str | None = None
+    cv_location_es: str | None = None
+    cv_location_en: str | None = None
+    cv_photo_path: Path | None = None
+    cv_output_dir: Path = Field(default_factory=default_cv_output_dir)
 
 
 def get_settings() -> Settings:

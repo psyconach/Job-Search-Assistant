@@ -4,7 +4,7 @@
 
 Local job search assistant written in Python. It fetches postings from sources with a public API or feed, filters them by stack, salary and work modality, scores each one against a master CV, and shows the results in a local dashboard.
 
-> Status: early development. Posting storage (SQLite) and master CV parsing are in place; source connectors, matching and the dashboard come next.
+> Status: early development. Posting storage (SQLite), master CV parsing and tailored CV PDFs are in place; source connectors, matching and the dashboard come next.
 
 ## Principles
 
@@ -44,6 +44,17 @@ python -m jobsearch.core.cv_master
 ```
 
 The command prints only IDs and counts. Extra skill synonyms go under `skills.synonyms` in `config.yaml`; they only widen how existing skills are recognized and never add new ones.
+
+## Tailored CV (PDF)
+
+Builds a one-page, ATS-friendly PDF (single column, selectable text, standard headings) for one posting, using only pieces of the master CV: the variant's headline, summary and bullets as written, and skills ordered so the ones the posting asks for come first. Nothing is rewritten or invented, and projects whose link is still pending are left out. Save the posting description as a text file and run:
+
+```powershell
+python -m jobsearch.cv posting.txt --company "Acme" --country CL
+python -m jobsearch.cv posting.txt --variant A --lang en --country US
+```
+
+Without `--variant`, the tool suggests the variant whose bullets mention most of the posting's skills (a provisional rule until matching exists); without `--lang`, it uses the posting's language. `--country` decides the photo (never for the US, Canada, the UK, Ireland, Australia or New Zealand) and the page size (Letter for the US and Canada, A4 elsewhere). Contact details come from the `CV_*` variables in `.env`, and the PDF is written to `CV_OUTPUT_DIR` (`~/.jobsearch/cv` by default).
 
 ## Development
 
