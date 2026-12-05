@@ -74,6 +74,16 @@ def test_platform_category_is_an_umbrella_for_exact_tags(taxonomy):
     assert taxonomy.lookup("AWS") is None  # the fictitious CV has no AWS category
 
 
+def test_umbrella_category_name_may_have_a_qualifier():
+    text = FIXTURE.read_text(encoding="utf-8")
+    text = text.replace("**Low-code:**", "**Low-code (Power Platform):**")
+    taxonomy = SkillTaxonomy.from_cv(parse_cv_master(text))
+    skill = taxonomy.lookup("Power Platform")
+    assert skill is not None and skill.umbrella
+    assert skill.name == "Low-code (Power Platform)"
+    assert taxonomy.lookup("low-code") is skill
+
+
 def test_umbrella_is_never_found_inside_text(taxonomy):
     assert taxonomy.find_in_text("We build on Power Platform and other low-code tools") == []
 

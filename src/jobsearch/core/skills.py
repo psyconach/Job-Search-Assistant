@@ -52,8 +52,9 @@ DEFAULT_SYNONYMS: Mapping[str, tuple[str, ...]] = {
     "Power Apps": ("PowerApps", "Microsoft Power Apps"),
 }
 
-# Inventory categories (Spanish or English name) that are platforms, with extra spellings
-# postings use for them. A category the master CV does not have is skipped.
+# Inventory categories (Spanish or English name, with or without a qualifier in parentheses)
+# that are platforms, with extra spellings postings use for them. A category the master CV does
+# not have is skipped.
 DEFAULT_UMBRELLAS: Mapping[str, tuple[str, ...]] = {
     "AWS": ("Amazon Web Services",),
     "Azure": ("Microsoft Azure",),
@@ -129,7 +130,12 @@ class SkillTaxonomy:
         wanted = {normalize_text(key): values for key, values in umbrellas.items()}
         platforms = []
         for category in cv.skills:
-            names = {normalize_text(category.name.es), normalize_text(category.name.en)}
+            # "Low-code (Power Platform)" is also compared as "Low-code".
+            names = {
+                normalize_text(spelling)
+                for name in (category.name.es, category.name.en)
+                for spelling in (name, _PARENTHETICAL.sub("", name))
+            } - {""}
             extra = next((wanted[name] for name in names if name in wanted), None)
             if extra is None or not category.items_en:
                 continue
