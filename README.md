@@ -4,7 +4,7 @@
 
 Local job search assistant written in Python. It fetches postings from sources with a public API or feed, filters them by stack, salary and work modality, scores each one against a master CV, and shows the results in a local dashboard.
 
-> Status: early development. Posting storage (SQLite), master CV parsing, tailored CV PDFs and the Get on Board and Remote OK connectors are in place; the other connectors, matching and the dashboard come next.
+> Status: early development. Posting storage (SQLite), master CV parsing, tailored CV PDFs and the Get on Board, Remote OK and We Work Remotely connectors are in place; the email alerts connector, matching and the dashboard come next.
 
 ## Principles
 
@@ -44,12 +44,15 @@ python -m jobsearch.sources getonboard
 python -m jobsearch.sources getonboard --query python --query django --max-pages 1
 python -m jobsearch.sources remoteok
 python -m jobsearch.sources remoteok --query python --query django
+python -m jobsearch.sources weworkremotely
+python -m jobsearch.sources weworkremotely --category remote-back-end-programming-jobs --query python
 ```
 
 Postings are stored in the local database with deduplication (same posting, identical reposts and possible duplicates across sources). Each connector waits between requests, backs off when the API asks it to, sends an honest User-Agent and keeps the link to the original posting, so applications always happen on the source's site:
 
 - **Get on Board:** one search per term, paged; the source is shown as "Get on Board" as its [terms](https://www.getonbrd.com/about/tos#public-api-use) require.
 - **Remote OK:** a single feed with the newest ~100 jobs (no search or paging), fetched with one request per run and filtered locally by `sources.remoteok.keywords`. Following the API terms, every posting links back to its page on [Remote OK](https://remoteok.com) and Remote OK is named as the source; its logo is not used.
+- **We Work Remotely:** one public RSS feed per category (no search or paging), one request per category in `sources.weworkremotely.categories`, filtered locally by `sources.weworkremotely.keywords` (`--category` and `--query` override them). The feeds refresh hourly, so running it more often gains nothing. As the [feed terms](https://weworkremotely.com/remote-job-rss-feed) ask, every posting links back to its page on We Work Remotely, where applying happens; the name and logo are not used to brand this tool. Since their API terms forbid storing their data, only the title, company, link and date of each job are saved (no description, location or skills).
 
 ## Master CV
 

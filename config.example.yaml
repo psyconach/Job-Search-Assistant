@@ -29,3 +29,13 @@ sources:
     # Remote OK has a single feed (newest ~100 jobs, no search), fetched with one request.
     # Keep jobs whose title or tags contain any of these words; [] keeps every job.
     keywords: [python, django, fastapi, data engineer]
+  weworkremotely:
+    # We Work Remotely publishes one RSS feed per category (no search, no paging); one request
+    # per category. Valid categories: remote-jobs (all), remote-programming-jobs,
+    # remote-back-end-programming-jobs, remote-full-stack-programming-jobs,
+    # remote-front-end-programming-jobs, remote-devops-sysadmin-jobs, remote-design-jobs,
+    # remote-product-jobs, remote-customer-support-jobs, remote-sales-and-marketing-jobs,
+    # remote-management-and-finance-jobs, all-other-remote-jobs.
+    categories: [remote-programming-jobs, remote-devops-sysadmin-jobs]
+    # Keep jobs whose title or skills contain any of these words; [] keeps every job.
+    keywords: [python, django, fastapi, data engineer]
