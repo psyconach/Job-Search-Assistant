@@ -17,3 +17,11 @@ skills:
   # Extra spellings for skills already in your master CV (they never add new skills).
   # Example: { "Lambda": ["AWS Lambda", "serverless"] }
   synonyms: {}
+sources:
+  getonboard:
+    # Search terms sent to the Get on Board public API (one search per term).
+    queries: [python, django, fastapi, data engineer]
+    country_code: null # e.g. CL; null searches every country
+    remote: null # true = remote only; null = any modality
+    per_page: 50 # 1-120
+    max_pages: 2 # per search term

@@ -4,7 +4,7 @@
 
 Local job search assistant written in Python. It fetches postings from sources with a public API or feed, filters them by stack, salary and work modality, scores each one against a master CV, and shows the results in a local dashboard.
 
-> Status: early development. Posting storage (SQLite), master CV parsing and tailored CV PDFs are in place; source connectors, matching and the dashboard come next.
+> Status: early development. Posting storage (SQLite), master CV parsing, tailored CV PDFs and the Get on Board connector are in place; the other connectors, matching and the dashboard come next.
 
 ## Principles
 
@@ -34,6 +34,17 @@ copy .env.example .env
 copy config.example.yaml config.yaml
 pytest
 ```
+
+## Fetching postings
+
+Get on Board postings come from its public API (no key needed). Search terms and limits live under `sources.getonboard` in `config.yaml`:
+
+```powershell
+python -m jobsearch.sources getonboard
+python -m jobsearch.sources getonboard --query python --query django --max-pages 1
+```
+
+Postings are stored in the local database with deduplication (same posting, identical reposts and possible duplicates across sources). The connector waits between requests, backs off when the API asks it to, and keeps the link to the original posting: applications always happen on Get on Board, and the source is shown as "Get on Board" as its [terms](https://www.getonbrd.com/about/tos#public-api-use) require.
 
 ## Master CV
 
