@@ -27,7 +27,7 @@
 
 | ID | Variante | Úsala en ofertas de... | Orden de habilidades | Bullets del cargo actual (en orden) | Práctica |
 |---|---|---|---|---|---|
-| A | Backend | Backend, Python | Lenguajes · Nube · Backend | API-1, API-2, WEB-1 | LOW-0 |
+| A | Backend | Backend, Python | Lenguajes · Nube · Backend | API-1, API-2, WEB-1, CLI-1 | LOW-0 |
 | B | Automatización | RPA, integraciones | Automatización · Lenguajes · Nube | BOT-1, API-1 | LOW-2, LOW-1 |
 | C | Datos | Data, ETL | Datos · Lenguajes (Python primero) · Nube | DAT-1, API-2 | — |
 | D | Low-code | Power Platform | Power Platform · Automatización · Lenguajes | BOT-1, WEB-1 | LOW-1, LOW-2 |
@@ -37,11 +37,22 @@
 
 ## Encabezado
 
+**Español**
+
 ```
-ALEX EJEMPLO
+{nombre}
 [Titular de la variante]
-Ciudad Ficticia · Remoto
-[+00 0 0000 0000] · [email]
+Ciudad Ficticia, País Uno · Híbrido o remoto
+{telefono} · {email} · {linkedin} · {github}
+```
+
+**English**
+
+```
+{nombre}
+[Variant headline]
+Ciudad Ficticia, Country One (UTC-3) · Open to hybrid or remote
+{telefono} · {email} · {linkedin} · {github}
 ```
 
 ---
@@ -98,6 +109,7 @@ Ciudad Ficticia · Remoto
 - **Automatización:** BotKit, Extractor/Parser
 - **Datos:** pandas, Almacén
 - **Low-code:** FlowApps, FlowAutomate
+- **Consultoría:** levantamiento de requerimientos, reuniones con clientes
 
 > Nota para el dueño: no se exporta.
 
@@ -110,6 +122,7 @@ Ciudad Ficticia · Remoto
 - **Automation:** BotKit, Extractor/Parser
 - **Data:** pandas, Warehouse
 - **Low-code:** FlowApps, FlowAutomate
+- **Consulting:** requirements gathering, client meetings
 
 ---
 
@@ -145,6 +158,12 @@ Ciudad Ficticia · Remoto
 - **ES:** **Portal interno:** frontend ficticio en Vue y TypeScript.
 - **EN:** **Internal portal:** fictitious Vue and TypeScript frontend.
 
+#### Trabajo con clientes
+
+**CLI-1 · Reuniones** · `consultoría` `habilidades blandas`
+- **ES:** Reuniones ficticias con clientes y levantamiento de requerimientos.
+- **EN:** Fictitious client meetings and requirements gathering.
+
 ### Práctica
 
 - **ES:** **Práctica en Desarrollo**, Empresa Ficticia · País Uno · jun 2029 – dic 2029
@@ -164,7 +183,13 @@ Ciudad Ficticia · Remoto
 
 ---
 
-## Proyectos personales
+## Proyectos
+
+**PROY-DEMO · Sitio demo (freelance)** · `web`
+- **ES:** **Sitio demo (freelance):** sitio ficticio en producción.
+- **EN:** **Demo site (freelance):** fictitious production website.
+
+### Proyectos propios
 
 **PROJ-01 · demo-api** · `backend`
 - **ES:** API de demostración ficticia. [link]
@@ -174,6 +199,10 @@ Ciudad Ficticia · Remoto
 - **ES:** Robot de demostración ficticio, publicado en [GitHub](https://example.com/demo-bot).
 - **EN:** Fictitious demo bot, published on [GitHub](https://example.com/demo-bot).
 
+**PROJ-03 · demo-data** · `datos`
+- **ES:** Reportes de demostración ficticios con pandas, en [GitHub](https://example.com/demo-data).
+- **EN:** Fictitious demo reports with pandas, on [GitHub](https://example.com/demo-data).
+
 ---
 
 ## Educación
@@ -181,6 +210,7 @@ Ciudad Ficticia · Remoto
 - **ES:** Técnico Ficticio · Instituto Ejemplo · 2029
 - **EN:** Fictitious Technician · Example Institute · 2029
 - Proyectos académicos / Academic projects: apps ficticias / fictitious apps.
+- Tecnologías vistas en la carrera / Technologies from the degree: Java, MySQL.
 
 ## Certificaciones
 

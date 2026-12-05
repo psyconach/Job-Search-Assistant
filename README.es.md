@@ -97,15 +97,15 @@ El comando solo muestra IDs y conteos. Los sinónimos de habilidades adicionales
 
 ## CV a medida (PDF)
 
-Arma un PDF de una página apto para ATS (una columna, texto seleccionable, títulos estándar) para una oferta, solo con piezas del CV maestro: titular, perfil y bullets de la variante tal como están escritos, y habilidades ordenadas para que primero aparezcan las que pide la oferta. No reescribe ni inventa nada, y deja fuera los proyectos que aún no tienen enlace. Guarda la descripción de la oferta en un archivo de texto y ejecuta:
+Arma un PDF de una página apto para ATS para una oferta, con la plantilla ATS del CV maestro: una columna, texto seleccionable, sin foto, tamaño carta, márgenes de 2 cm, Calibri 11 pt (Carlito si falta Calibri; Helvetica con aviso si no hay ninguna) y las secciones PERFIL, EXPERIENCIA, PROYECTOS, EDUCACIÓN, HABILIDADES e IDIOMAS (CERTIFICACIONES solo si hay alguna). Usa solo piezas del CV maestro: titular, perfil y bullets de la variante tal como están escritos, la línea de ciudad y modalidad de su encabezado, los proyectos fijos más hasta dos proyectos propios publicados que mejor calcen con la oferta, y hasta cinco líneas de habilidades en el orden de la variante (nombres cortos, primero las que pide la oferta; la línea opcional de Consultoría solo si la oferta pide trato con clientes). No reescribe ni inventa nada, y deja fuera los proyectos que aún no tienen enlace. Si el CV no cabe en una página, recorta en el orden de la plantilla (línea de Consultoría, práctica a una línea, categorías de habilidades que la oferta no pide, el bullet técnico que menos calza) e informa qué recortó; nunca achica letra, márgenes ni espaciado. Guarda la descripción de la oferta en un archivo de texto y ejecuta:
 
 ```powershell
-python -m jobsearch.cv oferta.txt --company "Acme" --country CL
-python -m jobsearch.cv oferta.txt --variant A --lang en --country US
-python -m jobsearch.cv --posting-id 29 --country CL
+python -m jobsearch.cv oferta.txt --company "Acme"
+python -m jobsearch.cv oferta.txt --variant A --lang en
+python -m jobsearch.cv --posting-id 29
 ```
 
-`--posting-id` arma el CV para una oferta guardada (el matcher muestra los IDs), con su título, tags y empresa. Sin `--variant`, sugiere la variante con la regla del match, así que una oferta guardada recibe la misma variante que en su match; sin `--lang`, usa el idioma de la oferta. `--country` decide la foto (nunca para EE.UU., Canadá, Reino Unido, Irlanda, Australia ni Nueva Zelanda) y el tamaño de página (Carta para EE.UU. y Canadá, A4 en el resto). Los datos de contacto salen de las variables `CV_*` del `.env`, y el PDF se guarda en `CV_OUTPUT_DIR` (por defecto `~/.jobsearch/cv`).
+`--posting-id` arma el CV para una oferta guardada (el matcher muestra los IDs), con su título, tags y empresa. Sin `--variant`, sugiere la variante con la regla del match, así que una oferta guardada recibe la misma variante que en su match; sin `--lang`, usa el idioma de la oferta. Los datos de contacto salen de las variables `CV_*` del `.env` (`CV_LOCATION_ES`/`CV_LOCATION_EN` solo si el CV maestro no tiene sección de encabezado), y el PDF se guarda en `CV_OUTPUT_DIR` (por defecto `~/.jobsearch/cv`).
 
 ## Desarrollo
 
