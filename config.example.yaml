@@ -1,18 +1,26 @@
 # Copy to config.yaml (git-ignored) and adjust.
 match:
-  threshold: 60 # minimum match % to keep a posting
+  threshold: 65 # minimum match % to suggest a posting (JOB-008)
+# Filters (python -m jobsearch.core.filters). Missing data never discards a posting: it is
+# kept with a flag. Years of experience are never checked.
 salary:
-  min_clp_net: 1000000
-  min_usd_monthly: null
+  min_clp_net: 1000000 # minimum net (liquido) monthly pay in CLP
+  usd_to_clp: 1000 # fixed exchange rate; update it now and then
+  net_ratio: 0.8 # net / gross: published salaries are gross (Chile: ~0.8 after AFP, health, AFC)
+  min_usd_monthly: null # optional: compare USD salaries with this gross monthly amount instead
   keep_without_salary: true
 modality:
   accept: [remote, hybrid, onsite]
-  onsite_locations: [Los Andes]
-  hybrid_locations: [Los Andes, Santiago]
-keywords:
-  required: []
-  bonus: []
-  exclude: []
+  # Hybrid and on-site postings must name one of these cities (location, title or description).
+  hybrid_locations: [Santiago, Los Andes]
+  onsite_locations: [Santiago, Los Andes]
+  home_country: Chile # a known location outside this country and the cities is discarded
+  keep_unknown: true # keep postings with unknown modality or no city named (flagged)
+stack:
+  # Minimum % of the posting's skills that your master CV has. Missing skills above it are fine.
+  min_match: 60
+  # Extra tags that are not skills (role, seniority and contract words are already ignored).
+  ignore_tags: []
 skills:
   # Extra spellings for skills already in your master CV (they never add new skills).
   # Example: { "Lambda": ["AWS Lambda", "serverless"] }

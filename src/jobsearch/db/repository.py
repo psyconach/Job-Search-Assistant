@@ -162,6 +162,16 @@ class PostingRepository:
         row = self.conn.execute("SELECT * FROM postings WHERE id = ?", (posting_id,)).fetchone()
         return self._to_posting(row) if row else None
 
+    def list_postings(self, source: str | None = None) -> list[StoredPosting]:
+        """Every stored posting (optionally from one source), oldest first."""
+        if source is None:
+            rows = self.conn.execute("SELECT * FROM postings ORDER BY id").fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM postings WHERE source = ? ORDER BY id", (source,)
+            ).fetchall()
+        return [self._to_posting(row) for row in rows]
+
     def possible_duplicates(self, posting_id: int) -> list[StoredPosting]:
         """Postings from other sources with the same company and normalized title."""
         rows = self.conn.execute(

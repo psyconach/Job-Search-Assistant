@@ -4,7 +4,7 @@
 
 Asistente local de búsqueda de trabajo escrito en Python. Obtiene ofertas desde fuentes con API o feed público, las filtra por stack, sueldo y modalidad, calcula el porcentaje de match contra un CV maestro y muestra los resultados en un panel local.
 
-> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite), la lectura del CV maestro, el CV a medida en PDF y los conectores de Get on Board, Remote OK y We Work Remotely; siguen el conector de alertas por correo, el match y el panel.
+> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite), la lectura del CV maestro, el CV a medida en PDF y los conectores de Get on Board, Remote OK y We Work Remotely, y los filtros de sueldo, modalidad y stack; siguen el conector de alertas por correo, el match y el panel.
 
 ## Principios
 
@@ -53,6 +53,23 @@ Las ofertas se guardan en la base local con deduplicación (misma oferta, republ
 - **Get on Board:** una búsqueda por término, con páginas; la fuente se muestra como «Get on Board», como piden sus [términos](https://www.getonbrd.com/about/tos#public-api-use).
 - **Remote OK:** un único feed con las ~100 ofertas más nuevas (sin búsqueda ni páginas), que se pide una vez por corrida y se filtra localmente con `sources.remoteok.keywords`. Como piden los términos de la API, cada oferta enlaza a su página en [Remote OK](https://remoteok.com) y Remote OK aparece como fuente; no se usa su logo.
 - **We Work Remotely:** un feed RSS público por categoría (sin búsqueda ni páginas), una consulta por cada categoría de `sources.weworkremotely.categories`, filtrado localmente con `sources.weworkremotely.keywords` (`--category` y `--query` los reemplazan). Los feeds se renuevan cada hora, así que correrlo más seguido no aporta. Como piden los [términos de los feeds](https://weworkremotely.com/remote-job-rss-feed), cada oferta enlaza a su página en We Work Remotely, donde se postula; su nombre y logo no se usan para identificar esta herramienta. Como sus términos de API prohíben almacenar sus datos, de cada oferta solo se guardan título, empresa, enlace y fecha (sin descripción, ubicación ni skills).
+
+## Filtrar ofertas
+
+Los filtros descartan las ofertas guardadas que claramente no calzan, según `salary`, `modality` y `stack` en `config.yaml`. Un dato faltante nunca descarta una oferta: se mantiene con una marca (sin sueldo, modalidad desconocida, sin ciudad, sin skills). Los años de experiencia no se revisan, y pedir inglés avanzado solo agrega una marca.
+
+- **Sueldo:** el tope del rango publicado, mensual, convertido a CLP con la tasa fija `usd_to_clp` y llevado a líquido estimado con `net_ratio` (los sueldos publicados son brutos), debe alcanzar `min_clp_net`.
+- **Modalidad:** las remotas pasan; las híbridas y presenciales deben nombrar una de las ciudades aceptadas, y se descartan cuando su ubicación es conocida y está en otro lugar.
+- **Stack:** al menos `min_match` por ciento de las skills de la oferta (sus tags más las skills del CV maestro que aparecen en su texto) deben estar en el CV maestro. Las skills faltantes sobre ese porcentaje no la descartan.
+
+Para ver cómo quedan las ofertas guardadas (no se escribe nada en la base):
+
+```powershell
+python -m jobsearch.core.filters
+python -m jobsearch.core.filters --show discarded --source remoteok --limit 50
+```
+
+El resumen muestra motivos de descarte, marcas y los tags faltantes más comunes; los tags que no son skills se pueden agregar a `stack.ignore_tags`.
 
 ## CV maestro
 
