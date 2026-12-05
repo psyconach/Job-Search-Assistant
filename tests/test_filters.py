@@ -232,6 +232,19 @@ def test_posting_without_skills_is_kept_with_flag(taxonomy):
     assert result.stack_match is None
 
 
+def test_posting_with_skills_only_in_its_text_has_unknown_stack(taxonomy):
+    # Remote OK often tags only "programming": the text shows matches but never what is
+    # missing, so the share would always be 100%.
+    posting = make_posting(skills=["programming", "senior"], description="Python and FastAPI.")
+    share, matched, missing = stack_match(posting, taxonomy)
+    assert share is None
+    assert matched == ("Python", "FastAPI")
+    assert missing == ()
+    result = evaluate(posting, taxonomy, CONFIG)
+    assert result.keep
+    assert Flag.STACK_UNKNOWN in result.flags
+
+
 def test_years_of_experience_are_ignored(taxonomy):
     posting = make_posting(description="Requisito: 8+ años de experiencia con Python y FastAPI.")
     assert evaluate(posting, taxonomy, CONFIG).keep

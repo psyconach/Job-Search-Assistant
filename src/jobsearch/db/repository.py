@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from jobsearch.core.models import (
     JobPosting,
@@ -60,6 +62,16 @@ class RepostStats:
     repost_count: int
     times_seen: int
     suspected_auto_reject: bool
+
+
+@dataclass(frozen=True)
+class StoredMatch:
+    """The latest match score of a posting (JOB-008)."""
+
+    posting_id: int
+    score: float
+    details: dict[str, Any]
+    computed_at: datetime
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -253,6 +265,45 @@ class PostingRepository:
         status = self.original_status(posting_id)
         return status is not None and status is not PostingStatus.NEW
 
+    # -- matches ------------------------------------------------------------
+
+    def save_matches(
+        self,
+        matches: Iterable[tuple[int, float | None, dict[str, Any]]],
+        *,
+        at: datetime | None = None,
+    ) -> int:
+        """Replace the stored match of each ``(posting_id, score, details)`` in one transaction.
+
+        A posting keeps a single row: the previous one is deleted. A ``None`` score (nothing
+        to score) only deletes it. Returns how many rows were written.
+        """
+        computed_at = _iso(at or utc_now())
+        written = 0
+        with self.conn:
+            for posting_id, score, details in matches:
+                self.conn.execute("DELETE FROM matches WHERE posting_id = ?", (posting_id,))
+                if score is None:
+                    continue
+                self.conn.execute(
+                    "INSERT INTO matches (posting_id, score, details, computed_at) "
+                    "VALUES (?, ?, ?, ?)",
+                    (posting_id, score, json.dumps(details, ensure_ascii=False), computed_at),
+                )
+                written += 1
+        return written
+
+    def get_match(self, posting_id: int) -> StoredMatch | None:
+        row = self.conn.execute(
+            "SELECT * FROM matches WHERE posting_id = ? ORDER BY id DESC LIMIT 1", (posting_id,)
+        ).fetchone()
+        return self._to_match(row) if row else None
+
+    def list_matches(self) -> list[StoredMatch]:
+        """Every stored match, highest score first."""
+        rows = self.conn.execute("SELECT * FROM matches ORDER BY score DESC, posting_id").fetchall()
+        return [self._to_match(row) for row in rows]
+
     # -- status -------------------------------------------------------------
 
     def set_status(
@@ -333,6 +384,18 @@ class PostingRepository:
             (posting_id, status, _iso(occurred_at), note),
         )
         return StatusEvent(posting_id=posting_id, status=status, occurred_at=occurred_at, note=note)
+
+    @staticmethod
+    def _to_match(row: sqlite3.Row) -> StoredMatch:
+        computed_at = _dt(row["computed_at"])
+        if computed_at is None:  # pragma: no cover - the column is NOT NULL
+            raise ValueError(f"match {row['id']} has no computed_at")
+        return StoredMatch(
+            posting_id=row["posting_id"],
+            score=row["score"],
+            details=json.loads(row["details"]),
+            computed_at=computed_at,
+        )
 
     @staticmethod
     def _to_posting(row: sqlite3.Row) -> StoredPosting:

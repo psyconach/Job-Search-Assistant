@@ -6,10 +6,12 @@ from PIL import Image as PILImage
 from pypdf import PdfReader
 
 from jobsearch.core.cv_master import parse_cv_master
+from jobsearch.core.models import JobPosting
 from jobsearch.core.skills import SkillTaxonomy
 from jobsearch.cv.__main__ import main
 from jobsearch.cv.pdf import Contact, markup, render_pdf
 from jobsearch.cv.tailor import tailor_cv
+from jobsearch.db import PostingRepository, connect
 
 FIXTURE = Path(__file__).parent / "fixtures" / "cv_master_sample.md"
 OFFER = "Buscamos desarrollador backend con Python y FastAPI para el equipo de la empresa."
@@ -72,6 +74,50 @@ def test_cli_writes_pdf_outside_repo(tmp_path, monkeypatch, capsys):
     assert code == 0
     assert (out / "CV_Alex_Ejemplo_A_Acme.pdf").is_file()
     assert "Variant: A" in capsys.readouterr().out
+
+
+def test_cli_builds_cv_from_stored_posting(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    db_path = tmp_path / "jobs.db"
+    conn = connect(db_path)
+    posting_id = (
+        PostingRepository(conn)
+        .save(
+            JobPosting(
+                source="getonboard",
+                url="https://jobs.example.com/fs",
+                title="Full Stack Developer",
+                company="Acme SpA",
+                description="Buscamos desarrollador con TypeScript y Vue para el equipo.",
+                skills=["TypeScript", "Vue"],
+            )
+        )
+        .posting_id
+    )
+    conn.close()
+    monkeypatch.setenv("DB_PATH", str(db_path))
+    monkeypatch.setenv("CV_FULL_NAME", "Alex Ejemplo")
+    out = tmp_path / "out"
+    code = main(["--posting-id", str(posting_id), "--cv", str(FIXTURE), "--out", str(out)])
+    assert code == 0
+    assert (out / "CV_Alex_Ejemplo_E_Acme_Spa.pdf").is_file()  # company from the posting
+    assert "Variant: E" in capsys.readouterr().out
+
+
+def test_cli_reports_unknown_posting_id(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    connect(tmp_path / "jobs.db").close()
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "jobs.db"))
+    assert main(["--posting-id", "99", "--cv", str(FIXTURE)]) == 1
+    assert "no stored posting with id 99" in capsys.readouterr().err
+
+
+def test_cli_needs_a_file_or_a_posting_id(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--cv", str(FIXTURE)])
+    assert exit_info.value.code == 2
+    assert "--posting-id" in capsys.readouterr().err
 
 
 def test_cli_reports_missing_master_cv(tmp_path, monkeypatch, capsys):

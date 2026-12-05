@@ -59,6 +59,19 @@ def test_suggests_variant_from_posting(cv, taxonomy):
     assert tailor_cv(cv, taxonomy, AUTOMATION_OFFER_EN).variant_id == "B"
 
 
+def test_title_terms_decide_the_variant(cv, taxonomy):
+    # Same rule as the matcher (JOB-008): the title names a "use for" term of variant E.
+    tailored = tailor_cv(cv, taxonomy, BACKEND_OFFER_ES, title="Full Stack Developer")
+    assert tailored.variant_id == "E"
+    assert "title names Full Stack" in tailored.variant_reason
+
+
+def test_given_skills_replace_detection_in_text(cv, taxonomy):
+    tailored = tailor_cv(cv, taxonomy, "Oferta sin detalle.", skills=[taxonomy.lookup("BotKit")])
+    assert tailored.matched_keywords == ("BotKit",)
+    assert tailored.variant_id == "B"
+
+
 def test_variant_and_language_can_be_forced(cv, taxonomy):
     tailored = tailor_cv(cv, taxonomy, BACKEND_OFFER_ES, variant_id="e", language="en")
     assert tailored.variant_id == "E"

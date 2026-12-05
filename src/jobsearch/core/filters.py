@@ -13,7 +13,8 @@ never checked, and asking for advanced English only adds a flag.
   is neither one of them nor Chile, the posting is discarded.
 - **Stack:** the share of the posting's skills that the master CV has (posting tags, plus CV
   skills mentioned in the title or description) must be at least ``min_match`` percent.
-  Missing skills do not discard a posting above that share (the user trains in them).
+  Missing skills do not discard a posting above that share (the user trains in them). A
+  posting without skill tags has an unknown share (its text never shows what is missing).
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ import yaml
 
 from jobsearch.core.models import JobPosting, Modality, SalaryPeriod
 from jobsearch.core.normalize import normalize_text
-from jobsearch.core.skills import SkillTaxonomy
+from jobsearch.core.skills import Skill, SkillTaxonomy
 
 HOURS_PER_MONTH = 160
 
@@ -179,7 +180,8 @@ class FilterResult:
 # -- config ----------------------------------------------------------------
 
 
-def _section(data: dict[str, Any], key: str, rule: type) -> dict[str, Any]:
+def config_section(data: dict[str, Any], key: str, rule: type) -> dict[str, Any]:
+    """The ``key`` mapping of a parsed config.yaml, rejecting keys ``rule`` does not define."""
     section = data.get(key) or {}
     if not isinstance(section, dict):
         raise ValueError(f"'{key}' must be a mapping")
@@ -198,9 +200,9 @@ def load_filter_config(config_path: Path) -> FilterConfig:
     if not config_path.is_file():
         return FilterConfig()
     data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
-    salary = _section(data, "salary", SalaryRule)
-    modality = _section(data, "modality", ModalityRule)
-    stack = _section(data, "stack", StackRule)
+    salary = config_section(data, "salary", SalaryRule)
+    modality = config_section(data, "modality", ModalityRule)
+    stack = config_section(data, "stack", StackRule)
     if "accept" in modality:
         try:
             modality["accept"] = tuple(Modality(str(m)) for m in modality["accept"] or ())
@@ -269,33 +271,67 @@ def _check_modality(posting: JobPosting, rule: ModalityRule) -> Reason | Flag | 
     return Flag.LOCATION_UNVERIFIED if rule.keep_unknown else Reason.LOCATION
 
 
+@dataclass(frozen=True)
+class PostingSkills:
+    """The skills a posting asks for: the ones the master CV has and the tags it lacks."""
+
+    matched: tuple[Skill, ...]
+    missing: tuple[str, ...]  # tags as the posting writes them
+    tagged: bool  # at least one tag is a skill (not a role, seniority or contract word)
+
+    @property
+    def share(self) -> float | None:
+        """Percent of the skills that the master CV has, or None when it cannot be told.
+
+        Without a skill tag, the description shows which CV skills it mentions but never which
+        ones are missing, so the share would always be 100%: it is unknown instead.
+        """
+        total = len(self.matched) + len(self.missing)
+        if not self.tagged or not total:
+            return None
+        return round(100 * len(self.matched) / total, 1)
+
+
+def posting_skills(
+    posting: JobPosting, taxonomy: SkillTaxonomy, ignore_tags: Iterable[str] = ()
+) -> PostingSkills:
+    """Master CV skills the posting asks for, and the posting tags the CV does not have.
+
+    The posting's skills are its tags (minus role and seniority words) and the master CV
+    skills mentioned in its title or description. A tag that is exactly a platform category
+    of the CV ("AWS") counts as that umbrella skill (see :mod:`jobsearch.core.skills`).
+    """
+    ignored = DEFAULT_IGNORED_TAGS | {normalize_text(tag) for tag in ignore_tags}
+    matched: dict[str, Skill] = {}
+    missing: dict[str, str] = {}
+    tagged = False
+    for tag in posting.skills:
+        key = normalize_text(tag)
+        if not key or key in ignored:
+            continue
+        tagged = True
+        skill = taxonomy.lookup(tag)
+        found = [skill] if skill else taxonomy.find_in_text(tag)
+        if found:
+            for item in found:
+                matched.setdefault(item.name, item)
+        else:
+            missing.setdefault(key, tag)
+    for skill in taxonomy.find_in_text(f"{posting.title}\n{posting.description}"):
+        matched.setdefault(skill.name, skill)
+    return PostingSkills(tuple(matched.values()), tuple(missing.values()), tagged)
+
+
 def stack_match(
     posting: JobPosting, taxonomy: SkillTaxonomy, ignore_tags: Iterable[str] = ()
 ) -> tuple[float | None, tuple[str, ...], tuple[str, ...]]:
     """Percent of the posting's skills that the master CV has, with matched and missing ones.
 
-    The posting's skills are its tags (minus role and seniority words) and the master CV
-    skills mentioned in its title or description. Returns ``None`` when it names no skill.
+    The percent is ``None`` when the posting has no skill tag (see
+    :attr:`PostingSkills.share`); the CV skills its text mentions are still returned.
     """
-    ignored = DEFAULT_IGNORED_TAGS | {normalize_text(tag) for tag in ignore_tags}
-    matched: dict[str, None] = {}
-    missing: dict[str, str] = {}
-    for tag in posting.skills:
-        key = normalize_text(tag)
-        if not key or key in ignored:
-            continue
-        skill = taxonomy.lookup(tag)
-        found = [skill] if skill else taxonomy.find_in_text(tag)
-        if found:
-            matched.update(dict.fromkeys(s.name for s in found))
-        else:
-            missing.setdefault(key, tag)
-    for skill in taxonomy.find_in_text(f"{posting.title}\n{posting.description}"):
-        matched.setdefault(skill.name, None)
-    total = len(matched) + len(missing)
-    if total == 0:
-        return None, (), ()
-    return round(100 * len(matched) / total, 1), tuple(matched), tuple(missing.values())
+    skills = posting_skills(posting, taxonomy, ignore_tags)
+    return skills.share, tuple(skill.name for skill in skills.matched), skills.missing
 
 
 def asks_advanced_english(posting: JobPosting) -> bool:

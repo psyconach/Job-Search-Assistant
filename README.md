@@ -4,7 +4,7 @@
 
 Local job search assistant written in Python. It fetches postings from sources with a public API or feed, filters them by stack, salary and work modality, scores each one against a master CV, and shows the results in a local dashboard.
 
-> Status: early development. Posting storage (SQLite), master CV parsing, tailored CV PDFs and the Get on Board, Remote OK and We Work Remotely connectors and the salary, modality and stack filters are in place; the email alerts connector, matching and the dashboard come next.
+> Status: early development. Posting storage (SQLite), master CV parsing, tailored CV PDFs, the Get on Board, Remote OK and We Work Remotely connectors, the salary, modality and stack filters and the match score are in place; the email alerts connector and the dashboard come next.
 
 ## Principles
 
@@ -60,7 +60,7 @@ Filters discard stored postings that clearly do not fit, using `salary`, `modali
 
 - **Salary:** the top of the published range, per month, converted to CLP with the fixed `usd_to_clp` rate and reduced to an estimated net pay with `net_ratio` (published salaries are gross), must reach `min_clp_net`.
 - **Modality:** remote postings pass; hybrid and on-site postings must name one of the accepted cities, and are discarded when their location is known and is elsewhere.
-- **Stack:** at least `min_match` percent of the posting's skills (its tags plus master CV skills found in its text) must be in the master CV. Missing skills above that share do not discard it.
+- **Stack:** at least `min_match` percent of the posting's skills (its tags plus master CV skills found in its text) must be in the master CV. Missing skills above that share do not discard it. A tag that names a whole platform of the master CV (`AWS`, `Azure`, `Power Platform`) counts, because the CV lists its services; a longer tag such as `AWS Glue` does not. A posting without skill tags has an unknown share: its text shows which CV skills it mentions, never which ones are missing.
 
 To see how the stored postings fare (nothing is written to the database):
 
@@ -70,6 +70,20 @@ python -m jobsearch.core.filters --show discarded --source remoteok --limit 50
 ```
 
 The summary lists discard reasons, flags and the most common missing tags; tags that are not skills can be added to `stack.ignore_tags`.
+
+## Matching postings
+
+Each posting gets a match score from 0 to 100 and a suggested master CV variant (A-E):
+
+- **Score:** `skills_weight` (0.7) times the stack share above, plus the rest times a role fit: 100 when the title names a term of a variant's "use for" column in the master CV (for example "Backend", "AI Engineer", "Full Stack"), 50 otherwise. A posting is suggested when it passes the filters and reaches `match.threshold` (65). Postings with an unknown stack share (no skill tags, as in We Work Remotely) get no score.
+- **Variant:** the one whose "use for" terms the title names most; ties go to the variant that shows more of the posting's skills (its skill categories, headline, summary and bullets), then to the first one listed.
+
+```powershell
+python -m jobsearch.core.matcher --dry-run
+python -m jobsearch.core.matcher --show kept --source getonboard --limit 50
+```
+
+Without `--dry-run`, the results are saved in the `matches` table (one row per posting, replaced on every run) for the dashboard. Each row keeps the breakdown: stack share, role fit, variant and why, matched and missing skills, and the CV skills the variant does not show.
 
 ## Master CV
 
@@ -88,9 +102,10 @@ Builds a one-page, ATS-friendly PDF (single column, selectable text, standard he
 ```powershell
 python -m jobsearch.cv posting.txt --company "Acme" --country CL
 python -m jobsearch.cv posting.txt --variant A --lang en --country US
+python -m jobsearch.cv --posting-id 29 --country CL
 ```
 
-Without `--variant`, the tool suggests the variant whose bullets mention most of the posting's skills (a provisional rule until matching exists); without `--lang`, it uses the posting's language. `--country` decides the photo (never for the US, Canada, the UK, Ireland, Australia or New Zealand) and the page size (Letter for the US and Canada, A4 elsewhere). Contact details come from the `CV_*` variables in `.env`, and the PDF is written to `CV_OUTPUT_DIR` (`~/.jobsearch/cv` by default).
+`--posting-id` builds the CV for a stored posting (ids are listed by the matcher), using its title, tags and company. Without `--variant`, the tool suggests a variant with the matcher's rule, so a stored posting gets the same variant as its match; without `--lang`, it uses the posting's language. `--country` decides the photo (never for the US, Canada, the UK, Ireland, Australia or New Zealand) and the page size (Letter for the US and Canada, A4 elsewhere). Contact details come from the `CV_*` variables in `.env`, and the PDF is written to `CV_OUTPUT_DIR` (`~/.jobsearch/cv` by default).
 
 ## Development
 
