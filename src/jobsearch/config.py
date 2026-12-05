@@ -33,7 +33,6 @@ class Settings(BaseSettings):
     cv_github: str | None = None
     cv_location_es: str | None = None
     cv_location_en: str | None = None
-    cv_photo_path: Path | None = None
     cv_output_dir: Path = Field(default_factory=default_cv_output_dir)
 
 

@@ -13,8 +13,13 @@ Expected layout (level-2 headings, Spanish names as written in the file):
 * ``## Habilidades`` - ``**Español**`` and ``**English**`` lists of ``- **Category:** a, b``
 * ``## Experiencia`` - ``### Cargo actual`` and ``### Práctica`` with a role line and bullets
   written as ``**BRK-1 · Title** · `tag` `tag``` followed by ES/EN lines
-* ``## Proyectos`` (optional) - bullets in the same format
-* ``## Educación``, ``## Idiomas`` and ``## Certificaciones`` (optional)
+* ``## Encabezado`` (optional) - header template per language (code blocks); its city and
+  modality line is read
+* ``## Proyectos`` (optional) - bullets in the same format (IDs like ``PROJ-01`` or
+  ``PROY-MIMS``); the ones directly under the heading always go in a CV, the ones under a
+  ``###`` subsection ("Proyectos propios") are picked per posting
+* ``## Educación`` (notes like "Tecnologías / Technologies: Java, MySQL" are read in both
+  languages), ``## Idiomas`` and ``## Certificaciones`` (optional)
 
 Text between square brackets that is not a Markdown link (``[link]``, ``[email]``) is a
 placeholder the owner has not filled in yet, so it is dropped.
@@ -103,6 +108,10 @@ class CVMaster(_Frozen):
     education_notes: tuple[str, ...]
     languages: Bilingual
     certifications: tuple[str, ...]
+    # Education notes written in both languages ("Tecnologías / Technologies: ...").
+    education_details: tuple[Bilingual, ...] = ()
+    # City and modality line of the header template ("## Encabezado"), when the CV has one.
+    header_location: Bilingual | None = None
 
     def variant(self, variant_id: str) -> Variant:
         try:
@@ -142,7 +151,7 @@ REQUIRED_SECTIONS = (
     "Educación",
     "Idiomas",
 )
-OPTIONAL_SECTIONS = ("Proyectos", "Certificaciones")
+OPTIONAL_SECTIONS = ("Encabezado", "Proyectos", "Certificaciones")
 
 # Names in the variants table that stand for several inventory categories.
 DEFAULT_CATEGORY_ALIASES: Mapping[str, tuple[str, ...]] = {
@@ -151,7 +160,10 @@ DEFAULT_CATEGORY_ALIASES: Mapping[str, tuple[str, ...]] = {
 }
 
 _BILINGUAL_LINE = re.compile(r"^\s*-\s*\*\*(ES|EN):\*\*\s*(.+?)\s*$")
-_BULLET_HEADER = re.compile(r"^\*\*([A-Z]+-\d+)\s*·\s*(.+?)\*\*\s*(?:·\s*(.*))?$")
+# Bullet IDs are a capital prefix and a number or name: BRK-1, PROJ-01, PROY-MIMS.
+_BULLET_HEADER = re.compile(r"^\*\*([A-Z]+-[A-Z0-9]+)\s*·\s*(.+?)\*\*\s*(?:·\s*(.*))?$")
+# Education note in both languages: "ES label / EN label: items" or "...: ES items / EN items".
+_BILINGUAL_NOTE = re.compile(r"^(?P<es>[^/:]+?)\s*/\s*(?P<en>[^:]+?):\s*(?P<items>.+)$")
 _TAG = re.compile(r"`([^`]+)`")
 _SKILL_LINE = re.compile(r"^\s*-\s*\*\*(.+?):\*\*\s*(.+?)\s*$")
 _ROLE_LINE = re.compile(r"^\*\*(.+?)\*\*\s*,\s*(.+)$")
@@ -319,8 +331,8 @@ def _parse_bullets(lines: list[str], context: str) -> list[Bullet]:
     group: str | None = None
     for index, raw in enumerate(lines):
         line = raw.strip()
-        if line.startswith("#### "):
-            group = line[5:].strip()
+        if line.startswith(("### ", "#### ")):
+            group = line.lstrip("#").strip()
             continue
         match = _BULLET_HEADER.match(line)
         if not match:
@@ -410,6 +422,68 @@ def _parse_education(body: list[str]) -> tuple[tuple[Bilingual, ...], tuple[str,
     if not entries:
         raise CVFormatError("Section 'Educación': missing '- **ES:**' / '- **EN:**' lines")
     return tuple(entries), tuple(note for note in notes if note)
+
+
+def _bilingual_note(note: str) -> Bilingual | None:
+    """'Tecnologías vistas / Technologies: Java, MySQL.' as one line per language, if bilingual."""
+    match = _BILINGUAL_NOTE.match(note)
+    if not match:
+        return None
+    es_items, separator, en_items = match.group("items").partition(" / ")
+    if not separator:
+        en_items = es_items
+    return Bilingual(
+        es=f"{match.group('es').strip()}: {es_items.strip()}",
+        en=f"{match.group('en').strip()}: {en_items.strip()}",
+    )
+
+
+def _code_blocks(body: list[str]) -> dict[str, list[str]]:
+    """Code blocks of a section by language label ('**Español**', '**English**', or 'both')."""
+    blocks: dict[str, list[str]] = {}
+    label = "both"
+    current: list[str] | None = None
+    for line in body:
+        stripped = line.strip()
+        if current is None and stripped in ("**Español**", "**English**"):
+            label = "es" if stripped == "**Español**" else "en"
+        elif stripped.startswith("```"):
+            if current is None:
+                current = []
+            else:
+                blocks.setdefault(label, current)
+                current = None
+        elif current is not None:
+            current.append(stripped)
+    return blocks
+
+
+def _header_line(block: list[str]) -> str | None:
+    """The city and modality line: the first plain line after the headline placeholder."""
+    after_headline = False
+    for line in block:
+        if not after_headline:
+            after_headline = "[" in line
+        elif line and "{" not in line and "[" not in line:
+            return line
+    return None
+
+
+def _parse_header(body: list[str] | None) -> Bilingual | None:
+    """City and modality line of the '## Encabezado' template, per language.
+
+    Each language has a code block with the name, the headline placeholder, this line and the
+    contact line; a single block without language labels serves both languages.
+    """
+    if body is None:
+        return None
+    blocks = _code_blocks(body)
+    lines = {
+        lang: _header_line(blocks.get(lang) or blocks.get("both") or []) for lang in ("es", "en")
+    }
+    if not lines["es"] and not lines["en"]:
+        return None
+    return Bilingual(es=lines["es"] or lines["en"] or "", en=lines["en"] or lines["es"] or "")
 
 
 def _parse_certifications(body: list[str] | None) -> tuple[str, ...]:
@@ -516,8 +590,12 @@ def parse_cv_master(markdown: str) -> CVMaster:
         skills=skills,
         education=education,
         education_notes=education_notes,
+        education_details=tuple(
+            note for note in map(_bilingual_note, education_notes) if note is not None
+        ),
         languages=_bilingual(_require(sections, "Idiomas"), "Section 'Idiomas'"),
         certifications=_parse_certifications(_find_section(sections, "Certificaciones")),
+        header_location=_parse_header(_find_section(sections, "Encabezado")),
     )
 
 

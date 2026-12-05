@@ -97,15 +97,15 @@ The command prints only IDs and counts. Extra skill synonyms go under `skills.sy
 
 ## Tailored CV (PDF)
 
-Builds a one-page, ATS-friendly PDF (single column, selectable text, standard headings) for one posting, using only pieces of the master CV: the variant's headline, summary and bullets as written, and skills ordered so the ones the posting asks for come first. Nothing is rewritten or invented, and projects whose link is still pending are left out. Save the posting description as a text file and run:
+Builds a one-page, ATS-friendly PDF for one posting with the master CV's ATS template: single column, selectable text, no photo, US Letter, 2 cm margins, Calibri 11 pt (Carlito where Calibri is missing; Helvetica with a warning if neither is installed), and the sections SUMMARY, EXPERIENCE, PROJECTS, EDUCATION, SKILLS and LANGUAGES (CERTIFICATIONS only when there is one). It uses only pieces of the master CV: the variant's headline, summary and bullets as written, the city and modality line of its header, the fixed projects plus up to two published own projects that fit the posting best, and at most five skill lines in the variant's order (short names, the posting's skills first; the optional Consulting line only when the posting asks for client work). Nothing is rewritten or invented, and projects whose link is still pending are left out. When the CV does not fit on one page, it trims in the template's order (Consulting line, internship down to one line, skill categories the posting does not ask for, the technical bullet that fits least) and prints what it trimmed; letter size, margins and spacing never shrink. Save the posting description as a text file and run:
 
 ```powershell
-python -m jobsearch.cv posting.txt --company "Acme" --country CL
-python -m jobsearch.cv posting.txt --variant A --lang en --country US
-python -m jobsearch.cv --posting-id 29 --country CL
+python -m jobsearch.cv posting.txt --company "Acme"
+python -m jobsearch.cv posting.txt --variant A --lang en
+python -m jobsearch.cv --posting-id 29
 ```
 
-`--posting-id` builds the CV for a stored posting (ids are listed by the matcher), using its title, tags and company. Without `--variant`, the tool suggests a variant with the matcher's rule, so a stored posting gets the same variant as its match; without `--lang`, it uses the posting's language. `--country` decides the photo (never for the US, Canada, the UK, Ireland, Australia or New Zealand) and the page size (Letter for the US and Canada, A4 elsewhere). Contact details come from the `CV_*` variables in `.env`, and the PDF is written to `CV_OUTPUT_DIR` (`~/.jobsearch/cv` by default).
+`--posting-id` builds the CV for a stored posting (ids are listed by the matcher), using its title, tags and company. Without `--variant`, the tool suggests a variant with the matcher's rule, so a stored posting gets the same variant as its match; without `--lang`, it uses the posting's language. Contact details come from the `CV_*` variables in `.env` (`CV_LOCATION_ES`/`CV_LOCATION_EN` only when the master CV has no header section), and the PDF is written to `CV_OUTPUT_DIR` (`~/.jobsearch/cv` by default).
 
 ## Development
 

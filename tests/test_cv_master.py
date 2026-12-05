@@ -23,7 +23,7 @@ def cv(sample_text):
 
 def test_reads_five_variants_with_bullets_in_order(cv):
     assert list(cv.variants) == ["A", "B", "C", "D", "E"]
-    assert cv.variant("A").bullet_ids == ("API-1", "API-2", "WEB-1")
+    assert cv.variant("A").bullet_ids == ("API-1", "API-2", "WEB-1", "CLI-1")
     assert cv.variant("b").bullet_ids == ("BOT-1", "API-1")
     assert cv.variant("B").internship_bullet_ids == ("LOW-2", "LOW-1")
     assert cv.variant("C").internship_bullet_ids == ()
@@ -53,7 +53,7 @@ def test_positions_and_role_lines(cv):
     assert current.title.en == "Software Developer"
     assert current.company == "Empresa Ficticia"
     assert current.dates.es == "ene 2030 – presente"
-    assert current.bullet_ids == ("API-1", "API-2", "BOT-1", "DAT-1", "WEB-1")
+    assert current.bullet_ids == ("API-1", "API-2", "BOT-1", "DAT-1", "WEB-1", "CLI-1")
     assert cv.position("internship").title.es == "Práctica en Desarrollo"
 
 
@@ -61,7 +61,7 @@ def test_positions_and_role_lines(cv):
 
 
 def test_every_bullet_has_id_tags_and_both_texts(cv):
-    assert len(cv.bullets) == 10
+    assert len(cv.bullets) == 13
     for bullet in cv.bullets.values():
         assert bullet.id and bullet.tags
         assert bullet.text.es and bullet.text.en
@@ -80,7 +80,8 @@ def test_blank_line_between_bullet_header_and_text_is_accepted(cv):
 
 
 def test_placeholders_are_dropped_and_flagged(cv):
-    unpublished, published = cv.projects
+    fixed, unpublished, published, _ = cv.projects
+    assert fixed.pending is False
     assert unpublished.text.en == "Fictitious demo API."
     assert unpublished.pending is True
     assert "[GitHub](https://example.com/demo-bot)" in published.text.en  # links are kept
@@ -92,6 +93,53 @@ def test_placeholders_are_dropped_and_flagged(cv):
 def test_education_and_notes(cv):
     assert cv.education[0].en == "Fictitious Technician · Example Institute · 2029"
     assert cv.education_notes[0].startswith("Proyectos académicos")
+
+
+# JOB-024 CA-01: what the ATS rewrite of the master CV added
+
+
+def test_bullet_ids_may_end_in_a_name(cv):
+    assert cv.projects[0].id == "PROY-DEMO"
+    assert cv.bullet("CLI-1").tags == ("consultoría", "habilidades blandas")
+
+
+def test_projects_directly_under_heading_are_fixed_and_subsection_ones_are_own(cv):
+    groups = {project.id: project.group for project in cv.projects}
+    assert groups == {
+        "PROY-DEMO": None,
+        "PROJ-01": "Proyectos propios",
+        "PROJ-02": "Proyectos propios",
+        "PROJ-03": "Proyectos propios",
+    }
+
+
+def test_header_location_per_language(cv):
+    assert cv.header_location.es == "Ciudad Ficticia, País Uno · Híbrido o remoto"
+    assert cv.header_location.en == (
+        "Ciudad Ficticia, Country One (UTC-3) · Open to hybrid or remote"
+    )
+
+
+def test_header_block_without_language_labels_serves_both(sample_text):
+    start = sample_text.index("## Encabezado")
+    end = sample_text.index("## Titulares")
+    single = "## Encabezado\n\n```\n{nombre}\n[Titular]\nCiudad · Remoto\n{email}\n```\n\n"
+    cv = parse_cv_master(sample_text[:start] + single + sample_text[end:])
+    assert cv.header_location.es == cv.header_location.en == "Ciudad · Remoto"
+
+
+def test_cv_without_header_section_has_no_location(sample_text):
+    start = sample_text.index("## Encabezado")
+    end = sample_text.index("## Titulares")
+    assert parse_cv_master(sample_text[:start] + sample_text[end:]).header_location is None
+
+
+def test_bilingual_education_notes(cv):
+    projects, technologies = cv.education_details
+    assert technologies.es == "Tecnologías vistas en la carrera: Java, MySQL."
+    assert technologies.en == "Technologies from the degree: Java, MySQL."
+    assert projects.es == "Proyectos académicos: apps ficticias"
+    assert projects.en == "Academic projects: fictitious apps."
 
 
 def test_code_fences_do_not_create_sections(sample_text):
@@ -167,7 +215,7 @@ def test_missing_section_is_named_in_error(sample_text, section):
 
 
 def test_variant_referencing_unknown_bullet_is_reported(sample_text):
-    broken = sample_text.replace("| API-1, API-2, WEB-1 |", "| API-1, NOPE-9 |")
+    broken = sample_text.replace("| API-1, API-2, WEB-1, CLI-1 |", "| API-1, NOPE-9 |")
     with pytest.raises(CVFormatError, match="Variant A references bullet NOPE-9"):
         parse_cv_master(broken)
 
@@ -215,8 +263,8 @@ def test_load_without_path_explains_what_to_set(monkeypatch, tmp_path):
 def test_cli_prints_structure_summary(capsys):
     assert main([str(FIXTURE)]) == 0
     out = capsys.readouterr().out
-    assert "Variants: 5 | bullets: 10 | projects: 2" in out
-    assert "A Backend: bullets API-1, API-2, WEB-1" in out
+    assert "Variants: 5 | bullets: 13 | projects: 4" in out
+    assert "A Backend: bullets API-1, API-2, WEB-1, CLI-1" in out
 
 
 def test_cli_reports_errors(capsys, tmp_path):

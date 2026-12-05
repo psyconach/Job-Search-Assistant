@@ -2,15 +2,16 @@
 
 Usage::
 
-    python -m jobsearch.cv posting.txt --company "Acme" --country CL
-    python -m jobsearch.cv posting.txt --variant A --lang en --country US
-    python -m jobsearch.cv --posting-id 29 --country CL
+    python -m jobsearch.cv posting.txt --company "Acme"
+    python -m jobsearch.cv posting.txt --variant A --lang en
+    python -m jobsearch.cv --posting-id 29
 
 The posting is a plain-text file with its description, or the id of a stored posting (as listed
 by ``python -m jobsearch.core.matcher``), which also gives the title, tags and company and gets
-the same variant as its match. Contact details come from ``.env`` (``CV_FULL_NAME``,
-``CV_EMAIL``...) and the PDF is written to ``CV_OUTPUT_DIR`` (by default ``~/.jobsearch/cv``,
-outside the repository).
+the same variant as its match. The CV follows the master CV's ATS template (US Letter, one
+page, no photo); the city and modality line comes from its ``## Encabezado`` section. Contact
+details come from ``.env`` (``CV_FULL_NAME``, ``CV_EMAIL``...) and the PDF is written to
+``CV_OUTPUT_DIR`` (by default ``~/.jobsearch/cv``, outside the repository).
 """
 
 from __future__ import annotations
@@ -35,7 +36,6 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--posting-id", type=int, help="id of a stored posting instead of a file")
     parser.add_argument("--variant", help="master CV variant (A-E); suggested when omitted")
     parser.add_argument("--lang", choices=[lang.value for lang in Language])
-    parser.add_argument("--country", help="posting country, e.g. CL or US (photo and page size)")
     parser.add_argument("--company", help="company name, used in the file name")
     parser.add_argument("--cv", type=Path, help="master CV path (default: CV_MASTER_PATH)")
     parser.add_argument("--out", type=Path, help="output folder (default: CV_OUTPUT_DIR)")
@@ -95,7 +95,6 @@ def main(argv: list[str] | None = None) -> int:
             skills=skills,
             variant_id=args.variant,
             language=args.lang,
-            country=args.country,
         )
     except (CVFormatError, OSError, LookupError, ValueError, TypeError) as error:
         print(f"Error: {error}", file=sys.stderr)
@@ -104,13 +103,18 @@ def main(argv: list[str] | None = None) -> int:
     contact = _contact(settings, tailored.language)
     output_dir = args.out or settings.cv_output_dir
     output = output_dir / cv_filename(settings.cv_full_name, tailored.variant_id, company)
-    pages = render_pdf(tailored, contact, output, photo_path=settings.cv_photo_path)
+    result = render_pdf(tailored, contact, output)
 
     print(f"Variant: {tailored.variant_id} {tailored.variant_name} ({tailored.variant_reason})")
-    print(f"Language: {tailored.language.value} | photo: {'yes' if tailored.photo else 'no'}")
-    print(f"Bullets: {', '.join(tailored.bullet_ids)}")
+    print(f"Language: {tailored.language.value} | font: {result.font.family}")
+    if result.font.warning:
+        print(f"Warning: {result.font.warning}", file=sys.stderr)
+    print(f"Bullets: {', '.join(result.cv.bullet_ids)}")
     print(f"Posting keywords backed by the master CV: {', '.join(tailored.matched_keywords)}")
-    print(f"Pages: {pages}")
+    print(f"Trimmed to fit one page: {', '.join(result.trimmed) or 'nothing'}")
+    print(f"Pages: {result.pages}")
+    if result.pages > 1:
+        print("Warning: the CV does not fit on one page", file=sys.stderr)
     print(f"PDF: {output}")
     return 0
 
