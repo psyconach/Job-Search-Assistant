@@ -4,7 +4,7 @@
 
 Asistente local de búsqueda de trabajo escrito en Python. Obtiene ofertas desde fuentes con API o feed público, las filtra por stack, sueldo y modalidad, calcula el porcentaje de match contra un CV maestro y muestra los resultados en un panel local.
 
-> Estado: desarrollo inicial. Por ahora solo existe el esqueleto del proyecto.
+> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite) y la lectura del CV maestro; siguen los conectores, el match y el panel.
 
 ## Principios
 
@@ -34,6 +34,16 @@ copy .env.example .env
 copy config.example.yaml config.yaml
 pytest
 ```
+
+## CV maestro
+
+El CV maestro es un archivo Markdown que vive fuera del repositorio; su ruta absoluta va en `CV_MASTER_PATH` (`.env`). Para comprobar que se lee bien (variantes, bullets por ID, habilidades):
+
+```powershell
+python -m jobsearch.core.cv_master
+```
+
+El comando solo muestra IDs y conteos. Los sinónimos de habilidades adicionales van en `skills.synonyms` de `config.yaml`; solo amplían cómo se reconocen las habilidades existentes y nunca agregan nuevas.
 
 ## Desarrollo
 
