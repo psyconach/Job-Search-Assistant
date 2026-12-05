@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>We Work Remotely: Programming Jobs</title>
+    <link>https://weworkremotely.com/categories/remote-programming-jobs.rss</link>
+    <description>We Work Remotely: Programming Jobs</description>
+    <language>en-US</language>
+    <ttl>60</ttl>
+    <item>
+      <title>Acme Labs: Senior Python Developer</title>
+      <region>Anywhere in the World</region>
+      <country></country>
+      <state></state>
+      <skills>Python, Django, PostgreSQL, python</skills>
+      <category>Back-End Programming</category>
+      <type>Full-Time</type>
+      <description><![CDATA[<img src="https://example.com/logo.png" alt="logo" /><p><strong>Headquarters:</strong> Springfield</p><p>We build APIs with Django &amp; PostgreSQL.</p><ul><li>Design services</li><li>Write tests</li></ul>]]></description>
+      <pubDate>Fri, 04 Dec 2026 18:34:01 +0000</pubDate>
+      <expires_at>Sun, 03 Jan 2027 18:34:01 +0000</expires_at>
+      <guid>https://weworkremotely.com/remote-jobs/acme-labs-senior-python-developer</guid>
+      <link>https://weworkremotely.com/remote-jobs/acme-labs-senior-python-developer?utm_source=rss&amp;utm_medium=feed</link>
+      <media:content url="https://example.com/logo.png" type="image/png" />
+    </item>
+    <item>
+      <title>R&amp;amp;D Studio: Data Engineer (Airflow &amp; dbt)</title>
+      <region>Europe Only</region>
+      <country>Germany</country>
+      <state></state>
+      <skills></skills>
+      <category>Back-End Programming</category>
+      <type>Contract</type>
+      <description></description>
+      <pubDate>Thu, 03 Dec 2026 15:00:00 -0300</pubDate>
+      <link>https://weworkremotely.com/remote-jobs/r-d-studio-data-engineer-airflow-dbt?utm_source=rss</link>
+    </item>
+    <item>
+      <title>Globex: Sales Manager</title>
+      <region>USA Only</region>
+      <skills>Sales</skills>
+      <category>Sales and Marketing</category>
+      <description><![CDATA[<p>Sell things.</p>]]></description>
+      <pubDate>Wed, 02 Dec 2026 10:00:00 +0000</pubDate>
+      <guid>https://weworkremotely.com/remote-jobs/globex-sales-manager</guid>
+      <link>https://weworkremotely.com/remote-jobs/globex-sales-manager</link>
+    </item>
+    <item>
+      <title>Python Wizard Wanted</title>
+      <region>Anywhere in the World</region>
+      <skills>Python</skills>
+      <description><![CDATA[<p>No company in the title.</p>]]></description>
+      <pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate>
+      <guid>https://weworkremotely.com/remote-jobs/python-wizard-wanted</guid>
+      <link>https://weworkremotely.com/remote-jobs/python-wizard-wanted</link>
+    </item>
+  </channel>
+</rss>
