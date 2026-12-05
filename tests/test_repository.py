@@ -1,11 +1,14 @@
 """Repository tests. All data here is fictitious."""
 
+import re
+import sqlite3
 from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
 from jobsearch.core.models import JobPosting, Modality, PostingStatus, SalaryPeriod
 from jobsearch.db import PostingRepository, connect
+from jobsearch.db.schema import SCHEMA, SCHEMA_VERSION
 
 T0 = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 
@@ -274,3 +277,87 @@ def test_identical_content_in_another_source_is_not_a_repost(repo):
     )
     assert other.reposted_from is None
     assert other.possible_duplicate_of is not None
+
+
+# Repost tracking and auto-reject suspicion (D-06) ----------------------------
+
+
+def test_refetch_counts_times_seen_and_last_seen(repo):
+    first = repo.save(make_posting())
+    repo.save(make_posting(fetched_at=T0 + timedelta(hours=6)))
+    repo.save(make_posting(fetched_at=T0 + timedelta(hours=12)))
+    stored = repo.get(first.posting_id)
+    assert stored.times_seen == 3
+    assert stored.first_seen_at == T0
+    assert stored.fetched_at == T0 + timedelta(hours=12)
+
+
+def test_repost_stats_summarize_the_chain(repo):
+    original = repo.save(make_posting())
+    repo.save(make_posting(fetched_at=T0 + timedelta(hours=1)))  # same posting seen again
+    repo.save(repost(1))
+    last = repo.save(repost(2))
+
+    stats = repo.repost_stats(last.posting_id)  # any id in the chain works
+    assert stats.original_id == original.posting_id
+    assert stats.first_seen_at == T0
+    assert stats.last_seen_at == T0 + timedelta(days=60)
+    assert stats.repost_count == 2
+    assert stats.times_seen == 4
+    assert not stats.suspected_auto_reject
+    assert repo.repost_stats(original.posting_id) == stats
+
+
+def test_repost_stats_unknown_posting_returns_none(repo):
+    assert repo.repost_stats(404) is None
+
+
+def _repost_at(n: int, at: datetime) -> JobPosting:
+    return make_posting(
+        external_id=f"burst-{n}", url=f"https://jobs.example.com/burst-{n}", fetched_at=at
+    )
+
+
+def test_more_than_five_reposts_in_a_week_is_suspected_auto_reject(repo):
+    original = repo.save(make_posting())
+    for n in range(6):
+        repo.save(_repost_at(n, T0 + timedelta(days=1 + n)))  # 6 reposts in 6 days
+
+    stats = repo.repost_stats(original.posting_id)
+    assert stats.repost_count == 6
+    assert stats.suspected_auto_reject
+    assert [s.original_id for s in repo.suspected_auto_reject()] == [original.posting_id]
+
+
+def test_five_reposts_in_a_week_is_not_suspected(repo):
+    original = repo.save(make_posting())
+    for n in range(5):
+        repo.save(_repost_at(n, T0 + timedelta(days=1 + n)))
+    assert not repo.repost_stats(original.posting_id).suspected_auto_reject
+    assert repo.suspected_auto_reject() == []
+
+
+def test_six_reposts_spread_over_more_than_a_week_is_not_suspected(repo):
+    original = repo.save(make_posting())
+    for n in range(6):
+        repo.save(_repost_at(n, T0 + timedelta(days=2 * n)))  # spans 10 days
+    assert not repo.repost_stats(original.posting_id).suspected_auto_reject
+
+
+# Schema migration ------------------------------------------------------------
+
+
+def test_version_1_database_is_migrated(tmp_path):
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    old.executescript(re.sub(r"^\s*times_seen .*\n", "", SCHEMA, flags=re.MULTILINE))
+    old.execute("PRAGMA user_version = 1")
+    old.commit()
+    assert "times_seen" not in {r[1] for r in old.execute("PRAGMA table_info(postings)")}
+    old.close()
+
+    conn = connect(path)
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(postings)")}
+    assert "times_seen" in columns
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+    conn.close()

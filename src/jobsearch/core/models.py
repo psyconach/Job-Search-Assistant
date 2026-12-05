@@ -92,6 +92,7 @@ class StoredPosting(JobPosting):
     first_seen_at: AwareDatetime
     possible_duplicate_of: int | None = None
     reposted_from: int | None = None
+    times_seen: int = 1
 
 
 class StatusEvent(BaseModel):
