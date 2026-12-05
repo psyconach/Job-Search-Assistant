@@ -4,7 +4,7 @@
 
 Asistente local de búsqueda de trabajo escrito en Python. Obtiene ofertas desde fuentes con API o feed público, las filtra por stack, sueldo y modalidad, calcula el porcentaje de match contra un CV maestro y muestra los resultados en un panel local.
 
-> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite), la lectura del CV maestro y el CV a medida en PDF; siguen los conectores, el match y el panel.
+> Estado: desarrollo inicial. Ya están el almacenamiento de ofertas (SQLite), la lectura del CV maestro, el CV a medida en PDF y el conector de Get on Board; siguen los demás conectores, el match y el panel.
 
 ## Principios
 
@@ -34,6 +34,17 @@ copy .env.example .env
 copy config.example.yaml config.yaml
 pytest
 ```
+
+## Obtener ofertas
+
+Las ofertas de Get on Board vienen de su API pública (sin key). Los términos de búsqueda y los límites van en `sources.getonboard` dentro de `config.yaml`:
+
+```powershell
+python -m jobsearch.sources getonboard
+python -m jobsearch.sources getonboard --query python --query django --max-pages 1
+```
+
+Las ofertas se guardan en la base local con deduplicación (misma oferta, republicaciones idénticas y posibles duplicados entre fuentes). El conector espera entre consultas, se detiene cuando la API lo pide y conserva el enlace a la oferta original: la postulación siempre se hace en Get on Board, y la fuente se muestra como «Get on Board», como piden sus [términos](https://www.getonbrd.com/about/tos#public-api-use).
 
 ## CV maestro
 

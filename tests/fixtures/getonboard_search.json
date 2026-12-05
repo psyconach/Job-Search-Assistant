@@ -1,0 +1,72 @@
+{
+  "data": [
+    {
+      "id": "backend-developer-python-acme-remote",
+      "type": "job",
+      "attributes": {
+        "title": "Backend Developer (Python)",
+        "description_headline": "About the role",
+        "description": "<p>Build <strong>APIs</strong> with FastAPI &amp; PostgreSQL.</p>",
+        "functions_headline": "Responsibilities",
+        "functions": "<ul><li>Design REST endpoints</li><li>Write tests</li></ul>",
+        "desirable_headline": "",
+        "desirable": "<p>Experience with Docker.</p>",
+        "benefits_headline": "Benefits",
+        "benefits": null,
+        "remote": true,
+        "remote_modality": "fully_remote",
+        "remote_zone": null,
+        "countries": ["Remote"],
+        "lang": "en",
+        "category_name": "Programming",
+        "min_salary": 2500,
+        "max_salary": 3200,
+        "published_at": 1796332913,
+        "company": {
+          "data": {
+            "id": "acme-spa",
+            "type": "company",
+            "attributes": {"name": "Acme SpA", "country": "CL"}
+          }
+        },
+        "tags": {
+          "data": [
+            {"id": "python", "type": "tag", "attributes": {"name": "Python", "keywords": "Django"}},
+            {"id": "fastapi", "type": "tag", "attributes": {"name": "FastAPI", "keywords": ""}},
+            {"id": "postgresql", "type": "tag", "attributes": {"name": "PostgreSQL", "keywords": null}}
+          ]
+        }
+      },
+      "links": {"public_url": "https://www.getonbrd.com/jobs/backend-developer-python-acme-remote"}
+    },
+    {
+      "id": "data-engineer-example-corp-santiago",
+      "type": "job",
+      "attributes": {
+        "title": "Data Engineer",
+        "description_headline": null,
+        "description": "<p>Pipelines en Python y SQL.</p>",
+        "functions": null,
+        "desirable": null,
+        "benefits": null,
+        "remote": false,
+        "remote_modality": "hybrid",
+        "countries": ["Chile"],
+        "lang": "es",
+        "min_salary": null,
+        "max_salary": null,
+        "published_at": 1796246513,
+        "company": {
+          "data": {
+            "id": "example-corp",
+            "type": "company",
+            "attributes": {"name": "Example Corp", "country": "CL"}
+          }
+        },
+        "tags": {"data": []}
+      },
+      "links": {"public_url": "https://www.getonbrd.com/jobs/data-engineer-example-corp-santiago"}
+    }
+  ],
+  "meta": {"page": 1, "per_page": 50, "total_pages": 1}
+}
