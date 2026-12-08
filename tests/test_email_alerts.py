@@ -23,60 +23,73 @@ from jobsearch.sources.email_alerts import (
     to_posting,
 )
 
-LINKEDIN_FROM = "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>"
+LINKEDIN_FROM = "LinkedIn <messages-noreply@linkedin.com>"
 LABORUM_FROM = "Laborum <alertas@mail.laborum.cl>"
 DATE = "Sat, 05 Dec 2026 09:00:00 -0300"
 T0 = datetime(2026, 12, 5, 12, 0, tzinfo=UTC)
 
-LINKEDIN_HTML = """<html><head><title>Job alert</title><style>.card { color: #000 }</style></head>
+# Layout of LinkedIn's job emails (2026): a company card, then job cards whose every line
+# (title, "Company · Location (Modality)", "Ver") is its own link to the posting, then a footer.
+LINKEDIN_HTML = """<html><head><title>LinkedIn</title><style>.card { color: #000 }</style></head>
 <body><table>
-<tr><td>Your job alert for <b>python</b></td></tr>
-<tr><td><a href="https://www.linkedin.com/comm/jobs/search?keywords=python">See all jobs</a></td></tr>
+<tr><td><h2>Desarrollador: Acme Andes y Datos del Sur buscan personal</h2></td></tr>
+<tr><td><a href="https://www.linkedin.com/comm/jobs/search/?f_C=1234&amp;trk=eml">12 mil seguidores</a>
+  <a href="https://www.linkedin.com/comm/jobs/search/?f_C=1234&amp;trk=eml">Ver anuncios de empleo</a></td></tr>
+<tr><td>Personas con cargos similares han solicitado estos empleos</td></tr>
 <tr><td>
   <a href="https://www.linkedin.com/comm/jobs/view/4100000001/?trackingId=abc%3D%3D&amp;refId=x1">
     <img alt="Acme Andes" src="https://media.example.com/logo.png"></a>
   <a href="https://www.linkedin.com/comm/jobs/view/4100000001/?trackingId=abc%3D%3D&amp;refId=x1">
     Python Developer</a>
-  <p>Acme Andes &middot; Santiago, Región Metropolitana, Chile (Remote)</p>
-  <p>Easy Apply</p>
+  <a href="https://www.linkedin.com/comm/jobs/view/4100000001/?trackingId=abc%3D%3D&amp;refId=x1">
+    Acme Andes &middot; Santiago, Región Metropolitana, Chile (En remoto)</a>
+  <a href="https://www.linkedin.com/comm/jobs/view/4100000001/?trackingId=abc%3D%3D&amp;refId=x1">Ver</a>
 </td></tr>
 <tr><td>
   <a href="https://www.linkedin.com/comm/jobs/view/4100000002/?trackingId=def">Data Engineer</a>
-  <p>Datos del Sur</p><p>Los Andes, Valparaíso, Chile</p><p>Híbrido</p>
-  <p>3 connections work here</p>
+  <a href="https://www.linkedin.com/comm/jobs/view/4100000002/?trackingId=def">Datos del Sur &middot; Los Andes, Valparaíso, Chile (Híbrido)</a>
+  <a href="https://www.linkedin.com/comm/jobs/view/4100000002/?trackingId=def">Ver</a>
 </td></tr>
 <tr><td>
   <a href="https://www.linkedin.com/comm/jobs/view/4100000001/?trackingId=again">Python Developer</a>
-  <p>Acme Andes &middot; Santiago</p>
+  <a href="https://www.linkedin.com/comm/jobs/view/4100000001/?trackingId=again">Acme Andes &middot; Santiago</a>
 </td></tr>
 <tr><td><a href="https://www.linkedin.com.phish.example/jobs/view/4100000099/">Too good</a>
-  <p>Fake Corp</p></td></tr>
-<tr><td><a href="https://www.linkedin.com/comm/jobs/view/4100000003/">Backend Engineer</a></td></tr>
-<tr><td><a href="https://www.linkedin.com/comm/jobs/view/4100000004/">QA Analyst</a>
-  <p>Pruebas Ltda &middot; Valparaíso, Chile (On-site)</p></td></tr>
-<tr><td>You are receiving Job Alert emails.
-  <a href="https://www.linkedin.com/comm/jobs/alerts">Manage alerts</a></td></tr>
+  <a href="https://www.linkedin.com.phish.example/jobs/view/4100000099/">Fake Corp</a></td></tr>
+<tr><td>
+  <a href="https://www.linkedin.com/comm/jobs/view/4100000003/">QA Analyst</a>
+  <a href="https://www.linkedin.com/comm/jobs/view/4100000003/">Pruebas Ltda &middot; Valparaíso, Chile (Presencial)</a>
+  <a href="https://www.linkedin.com/comm/jobs/view/4100000003/">Ver</a>
+</td></tr>
+<tr><td>
+  <a href="https://www.linkedin.com/comm/jobs/view/4100000004/">Backend Engineer</a>
+  <a href="https://www.linkedin.com/comm/jobs/view/4100000004/">Ver</a>
+</td></tr>
+<tr><td>Mejora tus recomendaciones</td></tr>
+<tr><td>Actualiza tu experiencia para recibir información relevante.
+  <a href="https://www.linkedin.com/comm/in/me/edit/">Actualizar perfil</a></td></tr>
 </table></body></html>"""  # noqa: E501
 
-LINKEDIN_TEXT = """Your job alert for python
+LINKEDIN_TEXT = """Desarrollador: Acme Andes y Datos del Sur buscan personal
 
+12 mil seguidores
+Ver anuncios de empleo: https://www.linkedin.com/comm/jobs/search/?f_C=1234
+
+Personas con cargos similares han solicitado estos empleos
+----------------------------------------
 Python Developer
-Acme Andes
-Santiago, Chile (Remote)
-View job: https://www.linkedin.com/comm/jobs/view/4100000001/?trackingId=abc
-
----------------------------------------------------------
+Acme Andes · Santiago, Chile (En remoto)
+Ver
+https://www.linkedin.com/comm/jobs/view/4100000001/?trackingId=abc
 
 Data Engineer
-Datos del Sur
-Los Andes, Chile
-Easy Apply
+Datos del Sur · Los Andes, Chile
+Ver
+https://www.linkedin.com/comm/jobs/view/4100000002/?trackingId=def
 
-View job: https://www.linkedin.com/comm/jobs/view/4100000002/?trackingId=def
 
----------------------------------------------------------
-
-Unsubscribe: https://www.linkedin.com/comm/psettings/email-unsubscribe
+----------------------------------------
+Actualizar perfil: https://www.linkedin.com/comm/in/me/edit/
 """
 
 LABORUM_HTML = """<html><body>
@@ -176,8 +189,8 @@ def test_linkedin_alert_maps_every_field():
         "Los Andes, Valparaíso, Chile",
         Modality.HYBRID,
     )
-    fourth = to_posting("linkedin", jobs[3], None, T0)
-    assert (fourth.company, fourth.location, fourth.modality) == (
+    third = to_posting("linkedin", jobs[2], None, T0)
+    assert (third.company, third.location, third.modality) == (
         "Pruebas Ltda",
         "Valparaíso, Chile",
         Modality.ONSITE,
@@ -185,9 +198,10 @@ def test_linkedin_alert_maps_every_field():
 
 
 def test_job_without_company_is_rejected():
+    # The last card shows no company; the footer text after it must not be taken as one.
     jobs = find_jobs("linkedin", parse_message(alert()))
-    backend = next(j for j in jobs if j.external_id == "4100000003")
-    with pytest.raises(ValueError, match="4100000003"):
+    backend = next(j for j in jobs if j.external_id == "4100000004")
+    with pytest.raises(ValueError, match="4100000004"):
         to_posting("linkedin", backend, None, T0)
 
 
@@ -308,7 +322,7 @@ def test_mailbox_is_read_only_and_messages_are_never_modified():
     assert imap.calls[1] == ("SELECT", '"Job alerts"', True)
     searches = [c for c in imap.calls if c[0] == "SEARCH"]
     assert searches == [
-        ("SEARCH", "FROM", '"jobalerts-noreply@linkedin.com"', "SINCE", "28-Nov-2026"),
+        ("SEARCH", "FROM", '"linkedin.com"', "SINCE", "28-Nov-2026"),
         ("SEARCH", "FROM", '"laborum.cl"', "SINCE", "28-Nov-2026"),
     ]
     fetches = [c for c in imap.calls if c[0] == "FETCH"]
@@ -343,7 +357,7 @@ def test_unreachable_server_and_missing_folder_are_reported():
 
 def test_foreign_empty_and_broken_emails_are_skipped_and_counted():
     broken = (
-        b"From: LinkedIn <jobalerts-noreply@linkedin.com>\r\n"
+        b"From: LinkedIn <messages-noreply@linkedin.com>\r\n"
         b"Date: " + DATE.encode() + b"\r\n"
         b'Content-Type: text/html; charset="x-unknown-charset"\r\n\r\n'
         b"<p>???</p>\r\n"
@@ -351,7 +365,7 @@ def test_foreign_empty_and_broken_emails_are_skipped_and_counted():
     imap = FakeIMAP(
         {
             1: alert(),
-            2: alert(sender="Jobs <jobalerts-noreply@linkedin.com.phish.example>"),
+            2: alert(sender="Jobs <messages-noreply@linkedin.com.phish.example>"),
             3: alert(sender=LABORUM_FROM, html=None),
             4: broken,
         }
@@ -359,7 +373,7 @@ def test_foreign_empty_and_broken_emails_are_skipped_and_counted():
     report = FetchReport()
     with make_client(imap) as client:
         postings = list(client.fetch(AlertsConfig(), report))
-    assert {p.external_id for p in postings} == {"4100000001", "4100000002", "4100000004"}
+    assert {p.external_id for p in postings} == {"4100000001", "4100000002", "4100000003"}
     assert report.emails == 3  # the foreign sender is not a LinkedIn alert
     assert report.emails_without_jobs == 2
     assert report.jobs_seen == 4
@@ -412,7 +426,7 @@ def test_alerts_config_defaults_without_file(tmp_path):
     config = load_alerts_config(tmp_path / "missing.yaml")
     assert config == AlertsConfig()
     assert config.senders == {
-        "linkedin": ("jobalerts-noreply@linkedin.com",),
+        "linkedin": ("linkedin.com",),
         "laborum": ("laborum.cl",),
     }
     assert (config.since_days, config.max_messages) == (7, 200)
@@ -428,6 +442,8 @@ def test_alerts_config_from_file(tmp_path):
     config = load_alerts_config(path)
     assert config.since_days == 3
     assert config.senders == {"linkedin": ("jobalerts-noreply@linkedin.com",), "laborum": ()}
+    assert config.source_of("LinkedIn <jobalerts-noreply@linkedin.com>") == "linkedin"
+    assert config.source_of(LINKEDIN_FROM) is None  # an address matches only itself
 
 
 @pytest.mark.parametrize(
@@ -451,7 +467,7 @@ def test_invalid_alerts_config_is_rejected(tmp_path, section, message):
     ("from_header", "expected"),
     [
         (LINKEDIN_FROM, "linkedin"),
-        ("Jobs <jobs-noreply@linkedin.com>", None),
+        ("Fake <messages-noreply@linkedin.com.phish.example>", None),
         (LABORUM_FROM, "laborum"),
         ("Fake <alertas@notlaborum.cl>", None),
     ],

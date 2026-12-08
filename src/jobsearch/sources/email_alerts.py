@@ -49,7 +49,9 @@ _SENDER = re.compile(r"^(?:[\w.%+-]+@|@)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$
 
 
 def _default_senders() -> dict[str, tuple[str, ...]]:
-    return {LINKEDIN: ("jobalerts-noreply@linkedin.com",), LABORUM: ("laborum.cl",)}
+    # Whole domains: LinkedIn sends jobs from several addresses (job alerts, recommended jobs in
+    # messages-noreply@). Emails without posting links are only counted as "without jobs".
+    return {LINKEDIN: ("linkedin.com",), LABORUM: ("laborum.cl",)}
 
 
 @dataclass(frozen=True)
@@ -211,18 +213,24 @@ class _AlertHTML(HTMLParser):
 def _html_jobs(source: str, html: str) -> list[AlertJob]:
     """Jobs in an HTML alert: a posting link with text opens a job; text after it describes it.
 
-    Further lines inside a link to the same posting (a card wrapped in one link) are details;
-    a link to another posting starts the next job.
+    Further lines inside a link to the same posting (LinkedIn links every line of a card) are
+    details, and then text outside the link (the email's footer) no longer describes the job.
+    A link to another posting starts the next job.
     """
     parser = _AlertHTML()
     parser.feed(html)
     parser.close()
     jobs: list[AlertJob] = []
+    card_in_link = False
     for text, href in parser.lines:
         link = job_link(source, href) if href else None
         if link and (not jobs or jobs[-1].external_id != link[1]):
             jobs.append(AlertJob(url=link[0], external_id=link[1], title=text))
-        elif jobs:
+            card_in_link = False
+        elif link:
+            jobs[-1].details.append(text)
+            card_in_link = True
+        elif jobs and not card_in_link:
             jobs[-1].details.append(text)
     return jobs
 
@@ -275,7 +283,7 @@ _MODALITIES = {
 _NOISE = re.compile(
     r"^(?:easy apply|solicitud sencilla|postulaci[oó]n sencilla|promoted|promocionado|"
     r"actively recruiting|contratando activamente|be an early applicant|"
-    r"view job|ver empleo|ver oferta|ver aviso|apply now|postular(?:me)?|new|nuevo|nueva|"
+    r"view|view job|ver|ver empleo|ver oferta|ver aviso|apply now|postular(?:me)?|new|nuevo|nueva|"
     r".*\b(?:alumni?|connections?|conexi[oó]n(?:es)?|applicants|solicitantes|postulantes)\b.*"
     r")[:.]?$",
     re.IGNORECASE,
