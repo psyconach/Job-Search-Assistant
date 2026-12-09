@@ -125,8 +125,10 @@ if not rows:
     )
     st.stop()
 
+st.markdown(f"Mostrando **{len(rows)}** de {len(data.rows)} ofertas abiertas.")
 event = st.dataframe(
     _table(rows),
+    height=38 + 35 * min(len(rows), 25),  # up to 25 rows before scrolling
     column_config={
         "Match": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f%%"),
         "Enlace": st.column_config.LinkColumn(display_text="Abrir"),

@@ -29,6 +29,8 @@ def streamlit_command(port: int) -> list[str]:
         "true",  # no first-run email prompt; the browser is opened below
         "--browser.gatherUsageStats",
         "false",  # no usage statistics sent to Streamlit
+        "--client.toolbarMode",
+        "minimal",  # no "Deploy" button
     ]
 
 
