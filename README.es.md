@@ -85,6 +85,17 @@ python -m jobsearch.core.matcher --show kept --source getonboard --limit 50
 
 Sin `--dry-run`, los resultados se guardan en la tabla `matches` (una fila por oferta, reemplazada en cada corrida) para el panel. Cada fila guarda el desglose: porcentaje de stack, calce de rol, variante y motivo, skills que calzan y que faltan, y las skills del CV que la variante no muestra.
 
+## Panel
+
+Una página local con las ofertas guardadas ordenadas por match, que se abre en tu navegador. Corre solo en este computador (`127.0.0.1`) y no envía estadísticas de uso.
+
+```powershell
+python -m jobsearch.panel
+python -m jobsearch.panel --port 8502 --no-browser
+```
+
+El % de match es el de la última corrida de `python -m jobsearch.core.matcher`; los filtros se aplican con tu `config.yaml` actual y las ofertas que no los pasan se ocultan salvo que pidas verlas. Las ofertas postuladas o descartadas (y sus republicaciones idénticas) se ocultan. Elige una fila para ver el desglose del match (variante de CV, skills que calzan y que faltan) y márcala con **Descartar** o **Postulé**: ese estado es lo único que el panel escribe. Se detiene con Ctrl+C.
+
 ## CV maestro
 
 El CV maestro es un archivo Markdown que vive fuera del repositorio; su ruta absoluta va en `CV_MASTER_PATH` (`.env`). Para comprobar que se lee bien (variantes, bullets por ID, habilidades):

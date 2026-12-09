@@ -85,6 +85,17 @@ python -m jobsearch.core.matcher --show kept --source getonboard --limit 50
 
 Without `--dry-run`, the results are saved in the `matches` table (one row per posting, replaced on every run) for the dashboard. Each row keeps the breakdown: stack share, role fit, variant and why, matched and missing skills, and the CV skills the variant does not show.
 
+## Panel
+
+A local page with the stored postings ranked by match, opened in your browser. It runs only on this computer (`127.0.0.1`) and sends no usage statistics.
+
+```powershell
+python -m jobsearch.panel
+python -m jobsearch.panel --port 8502 --no-browser
+```
+
+The match % is the one from the last `python -m jobsearch.core.matcher` run; the filters are applied with your current `config.yaml`, and the postings that fail them are hidden unless you ask to see them. Postings you applied to or discarded (and identical reposts of them) are hidden. Pick a row to see the match breakdown (CV variant, skills that match and that are missing) and mark it as **Descartar** (discarded) or **Postulé** (applied): that status is the only thing the panel writes. Stop it with Ctrl+C.
+
 ## Master CV
 
 The master CV is a Markdown file kept outside the repository; set its absolute path in `CV_MASTER_PATH` (`.env`). To check that it parses (variants, bullets by ID, skills), run:
