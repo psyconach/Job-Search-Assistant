@@ -11,12 +11,20 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from jobsearch.core.cv_master import CVFormatError, load_cv_master
 from jobsearch.core.filters import FilterResult, Flag, Reason, evaluate, load_filter_config
-from jobsearch.core.models import JobPosting, Modality, PostingStatus, SalaryPeriod, StoredPosting
+from jobsearch.core.models import (
+    JobPosting,
+    Modality,
+    PostingStatus,
+    SalaryPeriod,
+    StoredPosting,
+    utc_now,
+)
 from jobsearch.core.skills import SkillTaxonomy, load_synonyms
 from jobsearch.db import PostingRepository, connect
 
@@ -80,13 +88,27 @@ class PanelData:
         ]
 
 
-def build_panel(repo: PostingRepository, screen: Callable[[JobPosting], FilterResult]) -> PanelData:
-    """Open postings ranked by their stored match (newest first on ties)."""
+def build_panel(
+    repo: PostingRepository,
+    screen: Callable[[JobPosting], FilterResult],
+    now: datetime | None = None,
+) -> PanelData:
+    """Open postings ranked by their stored match (newest first on ties).
+
+    Postings past the closing date their source gave (``expires_at``) are hidden too: the
+    terms of Himalayas and Jobicy ask to stop showing them (JOB-028).
+    """
+    now = now or utc_now()
     matches = {match.posting_id: match for match in repo.list_matches()}
     rows: list[PanelRow] = []
     hidden = 0
     for posting in repo.list_postings():
-        if posting.status is not PostingStatus.NEW or repo.is_already_handled(posting.id):
+        expired = posting.expires_at is not None and posting.expires_at <= now
+        if (
+            expired
+            or posting.status is not PostingStatus.NEW
+            or repo.is_already_handled(posting.id)
+        ):
             hidden += 1
             continue
         match = matches.get(posting.id)

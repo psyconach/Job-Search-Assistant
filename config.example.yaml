@@ -51,3 +51,20 @@ sources:
     categories: [remote-programming-jobs, remote-devops-sysadmin-jobs]
     # Keep jobs whose title or skills contain any of these words; [] keeps every job.
     keywords: [python, django, fastapi, data engineer]
+  remotive:
+    # Remotive public API (https://remotive.com): one category, then jobs naming a keyword in
+    # the title or description ([] keeps every job). Answers are cached 6 h (4 requests a day).
+    category: software-dev
+    keywords: [python, django, fastapi]
+  himalayas:
+    # Himalayas public API (https://himalayas.app): one search per query (20 jobs per page),
+    # only jobs open to candidates in `country` (ISO code or name). Answers are cached 1 h.
+    queries: [python, django]
+    country: CL
+    max_pages: 1 # 1-5
+  jobicy:
+    # Jobicy public API (https://jobicy.com): one request per region (latam, anywhere, usa,
+    # europe...) in an industry, then keywords. Answers are cached 1 h (one pass an hour).
+    geos: [latam, anywhere]
+    industry: engineering
+    keywords: [python, django, fastapi]

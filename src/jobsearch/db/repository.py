@@ -115,8 +115,9 @@ class PostingRepository:
             existing_id = self._find_same_source(posting)
             if existing_id is not None:
                 self.conn.execute(
-                    "UPDATE postings SET fetched_at = ?, times_seen = times_seen + 1 WHERE id = ?",
-                    (_iso(posting.fetched_at), existing_id),
+                    "UPDATE postings SET fetched_at = ?, times_seen = times_seen + 1, "
+                    "expires_at = COALESCE(?, expires_at) WHERE id = ?",
+                    (_iso(posting.fetched_at), _iso(posting.expires_at), existing_id),
                 )
                 return SaveResult(existing_id, created=False)
 
@@ -128,8 +129,9 @@ class PostingRepository:
                     source, external_id, url, canonical_url, title, title_key, company,
                     company_key, content_key, description, location, modality, salary_min,
                     salary_max, currency, salary_period, skills, language, published_at,
-                    fetched_at, first_seen_at, status, possible_duplicate_of, reposted_from
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    fetched_at, first_seen_at, status, possible_duplicate_of, reposted_from,
+                    expires_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     posting.source,
@@ -156,6 +158,7 @@ class PostingRepository:
                     PostingStatus.NEW,
                     duplicate_of,
                     reposted_from,
+                    _iso(posting.expires_at),
                 ),
             )
             posting_id = cursor.lastrowid
@@ -422,4 +425,5 @@ class PostingRepository:
             possible_duplicate_of=row["possible_duplicate_of"],
             reposted_from=row["reposted_from"],
             times_seen=row["times_seen"],
+            expires_at=_dt(row["expires_at"]),
         )

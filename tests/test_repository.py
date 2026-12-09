@@ -390,7 +390,7 @@ def test_matches_are_deleted_with_their_posting(repo):
 def test_version_1_database_is_migrated(tmp_path):
     path = tmp_path / "old.db"
     old = sqlite3.connect(path)
-    old.executescript(re.sub(r"^\s*times_seen .*\n", "", SCHEMA, flags=re.MULTILINE))
+    old.executescript(re.sub(r"^\s*(times_seen|expires_at) .*\n", "", SCHEMA, flags=re.MULTILINE))
     old.execute("PRAGMA user_version = 1")
     old.commit()
     assert "times_seen" not in {r[1] for r in old.execute("PRAGMA table_info(postings)")}
@@ -398,6 +398,6 @@ def test_version_1_database_is_migrated(tmp_path):
 
     conn = connect(path)
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(postings)")}
-    assert "times_seen" in columns
+    assert {"times_seen", "expires_at"} <= columns
     assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     conn.close()

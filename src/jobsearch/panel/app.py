@@ -106,8 +106,8 @@ with st.sidebar:
     show_unscored = st.toggle("Incluir las sin puntaje")
     st.caption(
         f"Abiertas: {len(data.rows)} · no pasan los filtros: {data.filtered_out} · "
-        f"sin puntaje: {data.unscored} · ocultas (postuladas, descartadas o republicadas): "
-        f"{data.hidden}"
+        f"sin puntaje: {data.unscored} · ocultas (postuladas, descartadas, republicadas "
+        f"o vencidas): {data.hidden}"
     )
     st.caption(
         "El % de match es el de la última corrida de `python -m jobsearch.core.matcher`; "

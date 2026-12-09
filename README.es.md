@@ -46,6 +46,9 @@ python -m jobsearch.sources remoteok
 python -m jobsearch.sources remoteok --query python --query django
 python -m jobsearch.sources weworkremotely
 python -m jobsearch.sources weworkremotely --category remote-back-end-programming-jobs --query python
+python -m jobsearch.sources remotive
+python -m jobsearch.sources himalayas --query python --max-pages 2
+python -m jobsearch.sources jobicy
 ```
 
 Las ofertas se guardan en la base local con deduplicación (misma oferta, republicaciones idénticas y posibles duplicados entre fuentes). Cada conector espera entre consultas, se detiene cuando la API lo pide, se identifica con un User-Agent honesto y conserva el enlace a la oferta original, así que la postulación siempre se hace en el sitio de la fuente:
@@ -53,6 +56,7 @@ Las ofertas se guardan en la base local con deduplicación (misma oferta, republ
 - **Get on Board:** una búsqueda por término, con páginas; la fuente se muestra como «Get on Board», como piden sus [términos](https://www.getonbrd.com/about/tos#public-api-use).
 - **Remote OK:** un único feed con las ~100 ofertas más nuevas (sin búsqueda ni páginas), que se pide una vez por corrida y se filtra localmente con `sources.remoteok.keywords`. Como piden los términos de la API, cada oferta enlaza a su página en [Remote OK](https://remoteok.com) y Remote OK aparece como fuente; no se usa su logo.
 - **We Work Remotely:** un feed RSS público por categoría (sin búsqueda ni páginas), una consulta por cada categoría de `sources.weworkremotely.categories`, filtrado localmente con `sources.weworkremotely.keywords` (`--category` y `--query` los reemplazan). Los feeds se renuevan cada hora, así que correrlo más seguido no aporta. Como piden los [términos de los feeds](https://weworkremotely.com/remote-job-rss-feed), cada oferta enlaza a su página en We Work Remotely, donde se postula; su nombre y logo no se usan para identificar esta herramienta. Como sus términos de API prohíben almacenar sus datos, de cada oferta solo se guardan título, empresa, enlace y fecha (sin descripción, ubicación ni skills).
+- **Remotive, Himalayas y Jobicy:** APIs públicas sin clave. Cada oferta guarda su fuente y el enlace a la oferta en ese sitio, nada se reenvía a otros sitios y cada respuesta se guarda en caché en `cache/` junto a la base el tiempo que pide cada fuente (Remotive 6 h, porque permite 4 consultas al día y publica con 24 h de retraso; Himalayas y Jobicy 1 h). Las ofertas vencidas no se guardan y el panel oculta las guardadas cuando vencen. Estas APIs no traen tags de skills, así que sus ofertas aún no tienen match de stack.
 
 ## Filtrar ofertas
 

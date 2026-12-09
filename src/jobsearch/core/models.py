@@ -61,6 +61,7 @@ class JobPosting(BaseModel):
     language: str | None = None
     published_at: AwareDatetime | None = None
     fetched_at: AwareDatetime = Field(default_factory=utc_now)
+    expires_at: AwareDatetime | None = None  # when the source says the job closes
 
     @field_validator("currency")
     @classmethod

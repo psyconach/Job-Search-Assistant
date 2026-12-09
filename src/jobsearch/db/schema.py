@@ -1,6 +1,6 @@
 """SQLite schema. Timestamps are ISO 8601 strings in UTC."""
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS postings (
@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS postings (
     first_seen_at         TEXT NOT NULL,
     status                TEXT NOT NULL DEFAULT 'new',
     times_seen            INTEGER NOT NULL DEFAULT 1,  -- fetches that returned this row
+    expires_at            TEXT,  -- when the source says the job closes (JOB-028)
     possible_duplicate_of INTEGER REFERENCES postings (id) ON DELETE SET NULL,
     reposted_from         INTEGER REFERENCES postings (id) ON DELETE SET NULL
 );
@@ -74,4 +75,5 @@ CREATE INDEX IF NOT EXISTS ix_events_posting ON events (posting_id, occurred_at)
 # Steps that bring an existing database from version N-1 to N.
 MIGRATIONS: dict[int, str] = {
     2: "ALTER TABLE postings ADD COLUMN times_seen INTEGER NOT NULL DEFAULT 1;",
+    3: "ALTER TABLE postings ADD COLUMN expires_at TEXT;",
 }

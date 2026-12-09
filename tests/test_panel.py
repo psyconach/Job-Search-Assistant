@@ -3,6 +3,8 @@
 All data is fictitious. The Streamlit page itself is checked by eye (CA-07).
 """
 
+from datetime import UTC, datetime
+
 import pytest
 
 from jobsearch.core.filters import FilterResult, Reason
@@ -56,6 +58,7 @@ def db(tmp_path):
     )
     repo.set_status(ids["applied"], PostingStatus.APPLIED)
     repo.set_status(ids["discarded"], PostingStatus.DISCARDED)
+    ids["closed"] = repo.save(job(5, expires_at=datetime(2026, 1, 1, tzinfo=UTC))).posting_id
     yield path, repo, ids
     conn.close()
 
@@ -65,7 +68,7 @@ def test_open_postings_are_ranked_and_handled_ones_only_counted(db):
     data = panel.build_panel(repo, screen_out())
     assert [row.posting.id for row in data.visible()] == [ids["top"], ids["low"]]
     assert data.rows[0].details == {"variant": "A"}
-    assert data.hidden == 3  # applied, discarded and the repost of the discarded one
+    assert data.hidden == 4  # applied, discarded, the repost of the discarded one, closed
     assert data.unscored == 1
     with_unscored = data.visible(show_unscored=True)
     assert [row.posting.id for row in with_unscored][-1] == ids["unscored"]
