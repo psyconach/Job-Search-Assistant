@@ -46,6 +46,9 @@ python -m jobsearch.sources remoteok
 python -m jobsearch.sources remoteok --query python --query django
 python -m jobsearch.sources weworkremotely
 python -m jobsearch.sources weworkremotely --category remote-back-end-programming-jobs --query python
+python -m jobsearch.sources remotive
+python -m jobsearch.sources himalayas --query python --max-pages 2
+python -m jobsearch.sources jobicy
 ```
 
 Postings are stored in the local database with deduplication (same posting, identical reposts and possible duplicates across sources). Each connector waits between requests, backs off when the API asks it to, sends an honest User-Agent and keeps the link to the original posting, so applications always happen on the source's site:
@@ -53,6 +56,7 @@ Postings are stored in the local database with deduplication (same posting, iden
 - **Get on Board:** one search per term, paged; the source is shown as "Get on Board" as its [terms](https://www.getonbrd.com/about/tos#public-api-use) require.
 - **Remote OK:** a single feed with the newest ~100 jobs (no search or paging), fetched with one request per run and filtered locally by `sources.remoteok.keywords`. Following the API terms, every posting links back to its page on [Remote OK](https://remoteok.com) and Remote OK is named as the source; its logo is not used.
 - **We Work Remotely:** one public RSS feed per category (no search or paging), one request per category in `sources.weworkremotely.categories`, filtered locally by `sources.weworkremotely.keywords` (`--category` and `--query` override them). The feeds refresh hourly, so running it more often gains nothing. As the [feed terms](https://weworkremotely.com/remote-job-rss-feed) ask, every posting links back to its page on We Work Remotely, where applying happens; the name and logo are not used to brand this tool. Since their API terms forbid storing their data, only the title, company, link and date of each job are saved (no description, location or skills).
+- **Remotive, Himalayas and Jobicy:** public APIs without a key. Each posting keeps its source and the link to the job on that site, nothing is passed on to other sites, and every answer is cached in `cache/` next to the database for as long as each source asks (Remotive 6 h, as it allows 4 requests a day and publishes jobs 24 h late; Himalayas and Jobicy 1 h). Jobs past their closing date are not stored, and the panel hides stored ones once they close. These APIs give no skill tags, so their jobs have no stack match yet.
 
 ## Filtering postings
 
